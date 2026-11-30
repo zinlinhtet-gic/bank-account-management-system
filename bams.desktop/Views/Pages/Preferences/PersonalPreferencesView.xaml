@@ -39,7 +39,8 @@
                             <TextBlock Text="Enable" Style="{StaticResource Text.FieldLabel}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <CheckBox Style="{StaticResource Input.Check}" IsChecked="{Binding IsEnabled, Mode=TwoWay}"
                                       VerticalAlignment="Center" Margin="0,0,16,0"/>
-                            <TextBox Style="{StaticResource Input.Text}" Width="200" Margin="0,0,16,0"
+                            <TextBox Style="{StaticResource Input.Money}" Width="200" Margin="0,0,16,0"
+                                     t:ThemeAssist.Prefix="MMK" t:ThemeAssist.Placeholder="e.g. 1,250,000.00"
                                      Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                      IsEnabled="{Binding IsEnabled}"/>
                             <Button Content="Save" Style="{StaticResource Button.Primary}" Margin="0,0,8,0"

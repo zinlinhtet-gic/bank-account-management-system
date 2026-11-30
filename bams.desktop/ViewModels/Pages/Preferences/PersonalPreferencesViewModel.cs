@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using bams.desktop.Commands;
 using bams.desktop.DTOs.Preferences;
 using bams.desktop.Exceptions;
@@ -105,7 +106,7 @@ public sealed class PersonalPreferencesViewModel : ViewModelBase, IAsyncInitiali
         try
         {
             PersonalPreferenceResponse saved = await _preferenceService.UpdateDefaultVaultOpeningAsync(
-                new UpdateDefaultVaultOpeningRequest(row.IsEnabled, row.Value, row.UpdateKey),
+                new UpdateDefaultVaultOpeningRequest(row.IsEnabled, row.ToRequestValue(), row.UpdateKey),
                 CancellationToken.None);
 
             row.ApplySavedSnapshot(saved);
@@ -141,7 +142,7 @@ public sealed class PreferenceRowViewModel : ViewModelBase
         Description = preference.Description;
         UpdateKey = preference.UpdateKey;
         _savedEnabled = preference.Enabled;
-        _savedValue = preference.Value ?? string.Empty;
+        _savedValue = ToDisplayValue(preference.Value);
         _isEnabled = _savedEnabled;
         _value = _savedValue;
 
@@ -191,10 +192,26 @@ public sealed class PreferenceRowViewModel : ViewModelBase
     {
         UpdateKey = saved.UpdateKey;
         _savedEnabled = saved.Enabled;
-        _savedValue = saved.Value ?? string.Empty;
+        _savedValue = ToDisplayValue(saved.Value);
         IsEnabled = _savedEnabled;
         Value = _savedValue;
         RaiseDirtyChanged();
+    }
+
+    // Value sent to the server: plain number without group commas. Unparseable text is sent as typed so the server reports the error.
+    public string ToRequestValue()
+    {
+        return MoneyText.TryParse(Value, out decimal amount)
+            ? amount.ToString(CultureInfo.InvariantCulture)
+            : Value;
+    }
+
+    // Stored value is plain text from the server; the money box shows it grouped with commas.
+    private static string ToDisplayValue(string? serverValue)
+    {
+        return MoneyText.TryParse(serverValue, out decimal amount)
+            ? MoneyText.Format(amount)
+            : serverValue ?? string.Empty;
     }
 
     // Cancel: put the screen back to the last saved snapshot.
