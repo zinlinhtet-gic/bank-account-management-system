@@ -39,16 +39,16 @@ Each row is one test case: ID, Scenario, Expected Result. Group headers map to m
 | EOD-OPEN-08 | Sum of all teller allocations exceeds vault cash | Rejected, manager must correct before opening |
 | EOD-OPEN-09 | Sum of all teller allocations equals vault cash exactly | Allowed |
 | EOD-OPEN-10 | Manager opens day with no teller assignments | Allowed |
-| EOD-OPEN-11 | Manager assigns an inactive/disabled officer to a till | Rejected |
-| EOD-OPEN-12 | Officer accepts till within the stated time window | Allocation moves from vault to officer's till |
+| EOD-OPEN-11 | Manager assigns an inactive/disabled officer to a Cash Session | Rejected |
+| EOD-OPEN-12 | Officer accepts Cash Session within the stated time window | Allocation moves from vault to officer's Cash Session |
 | EOD-OPEN-13 | Officer attempts to accept assignment before window starts | Rejected |
 | EOD-OPEN-14 | Officer attempts to accept assignment after window ends | Rejected — assignment expired |
-| EOD-OPEN-15 | Officer with another currently open till attempts to accept a second assignment | Rejected until prior till is finished |
-| EOD-OPEN-16 | Officer with a till awaiting handover acceptance attempts to accept new assignment | Rejected |
+| EOD-OPEN-15 | Officer with another currently open Cash Session attempts to accept a second assignment | Rejected until prior Cash Session is finished |
+| EOD-OPEN-16 | Officer with a Cash Session awaiting handover acceptance attempts to accept new assignment | Rejected |
 | EOD-OPEN-17 | Manager schedules a replacement assignment after an officer misses their window | Allowed |
 | EOD-OPEN-18 | Vault "available cash" calculation while some allocations are pending acceptance | Reserved amounts excluded from available, still shown in total vault |
 | EOD-OPEN-19 | Opening a new business date while an earlier date is still open | Allowed; earlier date remains open and unaffected |
-| EOD-OPEN-20 | Officer accepts till, then vault available cash recalculates | Vault total decreases by accepted amount; till balance increases |
+| EOD-OPEN-20 | Officer accepts Cash Session, then vault available cash recalculates | Vault total decreases by accepted amount; Cash Session balance increases |
 
 ## 3. Customer registration & KYC
 
@@ -63,7 +63,7 @@ Each row is one test case: ID, Scenario, Expected Result. Group headers map to m
 | CUST-07 | Manager approves KYC for a fully documented customer | Customer marked verified |
 | CUST-08 | Manager rejects KYC | Customer marked not verified; account opening blocked |
 | CUST-09 | Attempt to open account where one holder is not yet verified | Rejected |
-| CUST-10 | Officer registers customer without an active till | Allowed (registration doesn't require till) |
+| CUST-10 | Officer registers customer without an active Cash Session | Allowed (registration doesn't require Cash Session) |
 
 ## 4. Account opening
 
@@ -79,8 +79,8 @@ Each row is one test case: ID, Scenario, Expected Result. Group headers map to m
 | ACC-08 | Open account for product requiring referrers, with valid distinct referrers | Succeeds |
 | ACC-09 | Open account for product requiring prerequisite product the customer doesn't hold | Rejected |
 | ACC-10 | Open account for product allowing zero opening balance, no cash tendered | Succeeds, account created with 0 balance |
-| ACC-11 | Open account for product requiring positive opening deposit, with officer's till closed/inactive | Rejected — no active till |
-| ACC-12 | Open account for product requiring positive opening deposit, with active till | Succeeds — till cash and customer balance both increase |
+| ACC-11 | Open account for product requiring positive opening deposit, with officer's Cash Session closed/inactive | Rejected — no active Cash Session |
+| ACC-12 | Open account for product requiring positive opening deposit, with active Cash Session | Succeeds — Cash Session's cash and customer balance both increase |
 | ACC-13 | Open account missing a required document, no eligible copy available | Rejected until document supplied |
 | ACC-14 | Open account where required document exists unexpired on another account of same holder | Document copied into new account automatically |
 | ACC-15 | Open account where eligible document copy has expired | Rejected, must supply fresh document |
@@ -108,19 +108,19 @@ Each row is one test case: ID, Scenario, Expected Result. Group headers map to m
 
 | ID | Scenario | Expected result |
 | --- | --- | --- |
-| TXN-01 | Deposit cash into account whose product accepts deposits, with active till | Customer balance and till cash both increase by amount |
+| TXN-01 | Deposit cash into account whose product accepts deposits, with active Cash Sessionl | Customer balance and Cash Session's cash both increase by amount |
 | TXN-02 | Deposit into product/account that doesn't accept deposits (e.g., closed FD-linked account) | Rejected |
-| TXN-03 | Withdraw within available balance, within product's minimum balance/withdrawal limit, sufficient till cash | Succeeds, balance and till cash both decrease |
+| TXN-03 | Withdraw within available balance, within product's minimum balance/withdrawal limit, sufficient Cash Session's cash | Succeeds, balance and Cash Session's cash both decrease |
 | TXN-04 | Withdraw that would breach product minimum balance | Rejected |
 | TXN-05 | Withdraw exceeding product withdrawal limit | Rejected |
-| TXN-06 | Withdraw amount exceeding till's available cash | Rejected |
+| TXN-06 | Withdraw amount exceeding Cash Session's available cash | Rejected |
 | TXN-07 | Withdraw exceeding account's available balance | Rejected |
 | TXN-08 | Internal transfer between two different eligible accounts | Debits sender, credits recipient atomically |
 | TXN-09 | Internal transfer attempted with same account as sender and recipient | Rejected |
 | TXN-10 | Internal transfer attempted against frozen/suspended/closed account on either side | Rejected |
 | TXN-11 | Internal transfer where accounts share a holder | No fee charged |
 | TXN-12 | Internal transfer where accounts do not share a holder | Fee applied per product/fee rules |
-| TXN-13 | Deposit/withdrawal/transfer attempted by officer with no open till | Rejected |
+| TXN-13 | Deposit/withdrawal/transfer attempted by officer with no open Cash Session | Rejected |
 
 ## 7. Interbank transfers
 
@@ -141,7 +141,7 @@ Each row is one test case: ID, Scenario, Expected Result. Group headers map to m
 | ID | Scenario | Expected result |
 | --- | --- | --- |
 | NRC-01 | Sender funds NRC pickup from an account with sufficient balance | Balance debited, pickup recorded, branch/other-bank payout destination recorded |
-| NRC-02 | Sender funds NRC pickup with cash | Till cash increases, pickup recorded |
+| NRC-02 | Sender funds NRC pickup with cash | Cash Session's cash increases, pickup recorded |
 | NRC-03 | Branch staff pay out pickup after correct identity + pickup code | Cash paid / eligible account credited, pickup closed |
 | NRC-04 | Branch staff enter incorrect pickup code | Rejected, attempt counter increments |
 | NRC-05 | Repeated incorrect code/identity checks reach attempt limit | Pickup blocked; staff must cancel and refund |
@@ -192,12 +192,12 @@ Each row is one test case: ID, Scenario, Expected Result. Group headers map to m
 
 | ID | Scenario | Expected result |
 | --- | --- | --- |
-| CASH-01 | Officer with open till requests more cash with a note/amount | Request created |
+| CASH-01 | Officer with open Cash Session, requests more cash with a note/amount | Request created |
 | CASH-02 | Manager approves request for a different amount than requested | Approved amount reserved in vault |
 | CASH-03 | Manager rejects cash request | Reserved cash (if any) released back to vault |
-| CASH-04 | Officer confirms receipt of approved cash | Responsibility moves to officer's till |
-| CASH-05 | Transfer cash between two eligible open tills | Same amount recorded leaving one till and entering the other |
-| CASH-06 | Expense request against an officer's own open till | Allowed, officer identifies amount/payee/purpose + receipt (or reason for missing receipt) |
+| CASH-04 | Officer confirms receipt of approved cash | Responsibility moves to officer's Cash Session |
+| CASH-05 | Transfer cash between two eligible open Cash Sessions | Same amount recorded leaving one Cash Session and entering the other |
+| CASH-06 | Expense request against an officer's own open Cash Session | Allowed, officer identifies amount/payee/purpose + receipt (or reason for missing receipt) |
 | CASH-07 | Expense request against the vault | Only a manager can submit |
 | CASH-08 | Manager approves expense with review note | Expense recorded, expected cash reduced |
 | CASH-09 | Manager rejects expense | No cash impact |
@@ -205,18 +205,18 @@ Each row is one test case: ID, Scenario, Expected Result. Group headers map to m
 | CASH-11 | Non-sole manager attempts to approve their own submitted expense | Rejected — requires a different manager |
 | CASH-12 | Expense request missing a receipt and missing an explanation | Rejected |
 
-## 13. Till handover
+## 13. Cash Session handover
 
 | ID | Scenario | Expected result |
 | --- | --- | --- |
-| HAND-01 | Officer counts zero cash at shift end | Till closes immediately |
-| HAND-02 | Officer counts remaining cash and selects another eligible officer as recipient | Cash passes to recipient's till same date on acceptance |
-| HAND-03 | Officer counts remaining cash and selects a manager as recipient | Vault receives counted amount on acceptance; difference from expected stays with original till |
+| HAND-01 | Officer counts zero cash at shift end | Cash Session closes immediately |
+| HAND-02 | Officer counts remaining cash and selects another eligible officer as recipient | Cash passes to recipient's Cash Session same date on acceptance |
+| HAND-03 | Officer counts remaining cash and selects a manager as recipient | Vault receives counted amount on acceptance; difference from expected stays with original Cash Session |
 | HAND-04 | Officer counts remaining cash and selects an auditor as recipient | Auditor takes responsibility for the cash on acceptance |
 | HAND-05 | Officer attempts to take a payment while handover awaits acceptance | Rejected |
 | HAND-06 | Officer attempts to submit a second count while handover awaits acceptance | Rejected |
-| HAND-07 | Recipient declines the handover | Till reopens; officer can count again and submit a fresh handover |
-| HAND-08 | Recipient accepts the handover | Till closes |
+| HAND-07 | Recipient declines the handover | Cash Session reopens; officer can count again and submit a fresh handover |
+| HAND-08 | Recipient accepts the handover | Cash Session closes |
 | HAND-09 | Auditor selects whole handovers for one open date and names a receiving manager to return cash | Return request created |
 | HAND-10 | Only the named manager attempts to accept the auditor's return | Succeeds, vault receives the cash |
 | HAND-11 | A different manager attempts to accept the auditor's return | Rejected |
@@ -238,7 +238,7 @@ Each row is one test case: ID, Scenario, Expected Result. Group headers map to m
 | REC-09 | Approved correction still fails final check | Staff must reopen evidence and repeat check without moving money twice |
 | REC-10 | Manager records a reason to accept a finding "as is" (exception) | Finding marked accepted-as-is |
 | REC-11 | Underlying evidence changes after an accepted-as-is decision | Finding can return to investigation |
-| REC-12 | Example full flow: officer starts with 200,000, receives 50,000 deposit, hands off 245,000 | 5,000 difference flagged on till; approved correction (if 250,000 physically confirmed) moves difference to vault, customer balance unaffected at 50,000 |
+| REC-12 | Example full flow: officer starts with 200,000, receives 50,000 deposit, hands off 245,000 | 5,000 difference flagged on Cash Session; approved correction (if 250,000 physically confirmed) moves difference to vault, customer balance unaffected at 50,000 |
 | REC-13 | Recording a higher count than actually delivered to conceal a shortage | Must be prevented/flagged — count must reflect actual physical cash |
 
 ## 15. Closing the business day
@@ -246,7 +246,7 @@ Each row is one test case: ID, Scenario, Expected Result. Group headers map to m
 | ID | Scenario | Expected result |
 | --- | --- | --- |
 | CLOSE-01 | Manager records final physical vault count after all custody/funding/expense decisions settled | Count recorded |
-| CLOSE-02 | Attempt final count while a till is still open or cash awaiting handover | Blocked until officer counts and recipient accepts/declines-recounts |
+| CLOSE-02 | Attempt final count while a Cash Session is still open or cash awaiting handover | Blocked until officer counts and recipient accepts/declines-recounts |
 | CLOSE-03 | Attempt close while an auditor still holds cash | Blocked until auditor requests return and manager confirms receipt |
 | CLOSE-04 | Attempt close while cash is reserved or an expense awaits review | Blocked until receipt/approval/rejection/eligible cancellation completes |
 | CLOSE-05 | Attempt close while an approved correction's result still fails check | Blocked until investigator/manager resolves |
@@ -268,7 +268,7 @@ Each row is one test case: ID, Scenario, Expected Result. Group headers map to m
 | MCLOSE-02 | Request monthly close with prior period closed and all days closed | Succeeds: processes maintenance and interest, prepares monthly accounting summary |
 | MCLOSE-03 | Scheduled job checks for overdue teller assignments | Correctly flags/handles overdue assignments |
 | MCLOSE-04 | Scheduled job checks for due fixed deposits | Correctly flags/processes matured deposits |
-| MCLOSE-05 | Old account-opening deposit missing only from teller's cash history — authorized repair | Restores link after original transaction/till identified; customer not charged again |
+| MCLOSE-05 | Old account-opening deposit missing only from teller's cash history — authorized repair | Restores link after original transaction/Cash Session identified; customer not charged again |
 | MCLOSE-06 | Unauthorized role attempts the repair operation | Rejected |
 
 ## 17. Reports, audit, notifications
@@ -323,7 +323,7 @@ Each row is one test case: ID, Scenario, Expected Result. Group headers map to m
 | SEC-02 | Send negative or zero amount to any monetary endpoint (deposit, withdrawal, transfer, expense, cash request) | Rejected with validation error |
 | SEC-03 | Send amount with more than 2 decimal places to any monetary endpoint | Rejected |
 | SEC-04 | Replay/duplicate a transaction request (idempotency) | No duplicate posting of funds |
-| SEC-05 | Concurrent withdrawal requests racing against the same balance/till cash | No overdraft/over-withdrawal allowed; one succeeds or both partially succeed correctly within limits |
+| SEC-05 | Concurrent withdrawal requests racing against the same balance/Cash Session's cash | No overdraft/over-withdrawal allowed; one succeeds or both partially succeed correctly within limits |
 | SEC-06 | Disabled/hidden client-side UI control bypassed via direct API call | Server still rejects per business rule |
 | SEC-07 | Error responses for business-rule violations | Return stable `MessageCode`, not raw exception/stack trace |
 | SEC-08 | Logs for authentication, transactions, and preferences | Never contain passwords, tokens, PINs, or full card numbers |
@@ -335,7 +335,7 @@ Each row is one test case: ID, Scenario, Expected Result. Group headers map to m
 | DAY-01 | Open the branch after midnight in Myanmar while the UTC date is still the previous day | The opening and teller assignments use the new Myanmar business date |
 | DAY-02 | Override a saved opening default of 1,000,000 MMK with a physical count of 950,000 MMK and open without assignments | The vault opens with 950,000 MMK available to assign |
 | DAY-03 | Submit a branch opening with two assignments, one valid and one with identical start and end times | Validation identifies the invalid window. The date stays unopened and neither allocation is reserved |
-| DAY-04 | Open with 1,000,000 MMK and no assignments, then assign 200,000 MMK to an officer | Before acceptance the vault holds 1,000,000 MMK with 800,000 available. After acceptance the vault holds 800,000, all available, and the till holds 200,000 |
+| DAY-04 | Open with 1,000,000 MMK and no assignments, then assign 200,000 MMK to an officer | Before acceptance the vault holds 1,000,000 MMK with 800,000 available. After acceptance the vault holds 800,000, all available, and the Cash Session holds 200,000 |
 
 ## 22. Customer and product eligibility
 
@@ -350,9 +350,9 @@ Each row is one test case: ID, Scenario, Expected Result. Group headers map to m
 
 | ID | Scenario | Expected result |
 | --- | --- | --- |
-| CUSTODY-01 | An officer with an open till requests cash with a note and leaves the amount blank. The manager approves 30,000 MMK from an available vault balance of 100,000 | Approval leaves 100,000 MMK in the vault with 70,000 available. On confirmed receipt the vault holds 70,000 and the officer's till increases by 30,000 |
-| CUSTODY-02 | An officer submits an expense against another officer's open till | The request is rejected and both till balances stay unchanged |
-| CUSTODY-03 | An officer submits an otherwise complete expense against their own open till with a reason for the missing receipt. A manager approves it with a review note | The explanation satisfies the receipt requirement. Approval reduces expected cash in that till by the expense amount |
+| CUSTODY-01 | An officer with an opened Cash Session requests cash with a note and leaves the amount blank. The manager approves 30,000 MMK from an available vault balance of 100,000 | Approval leaves 100,000 MMK in the vault with 70,000 available. On confirmed receipt the vault holds 70,000 and the officer's Cash Session increases by 30,000 |
+| CUSTODY-02 | An officer submits an expense against another officer's opened Cash Session | The request is rejected and both Cash Session balances stay unchanged |
+| CUSTODY-03 | An officer submits an otherwise complete expense against their own opened Cash Session with a reason for the missing receipt. A manager approves it with a review note | The explanation satisfies the receipt requirement. Approval reduces expected cash in that Cash Session by the expense amount |
 | CUSTODY-04 | An auditor holds handovers of 20,000 and 30,000 MMK for one open date. The auditor returns only the whole 20,000 MMK handover and the named manager accepts | The vault receives 20,000 MMK. The auditor retains responsibility for the separate 30,000 MMK handover |
 | CUSTODY-05 | An auditor attempts to include handovers from two different open dates in one return | The return cannot be submitted with mixed dates. Both handovers remain in the auditor's custody |
 
