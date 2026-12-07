@@ -96,16 +96,29 @@ public sealed class InterestRateFormViewModel : ViewModelBase
         }
     }
 
+    // A rule has exactly one term unit: typing days clears months, and typing months clears days.
     public string TermDaysText
     {
         get => _termDaysText;
-        set => SetProperty(ref _termDaysText, value);
+        set
+        {
+            if (SetProperty(ref _termDaysText, value) && value.Trim().Length > 0)
+            {
+                TermMonthsText = string.Empty;
+            }
+        }
     }
 
     public string TermMonthsText
     {
         get => _termMonthsText;
-        set => SetProperty(ref _termMonthsText, value);
+        set
+        {
+            if (SetProperty(ref _termMonthsText, value) && value.Trim().Length > 0)
+            {
+                TermDaysText = string.Empty;
+            }
+        }
     }
 
     public string BalanceMinText
@@ -406,6 +419,11 @@ public sealed class InterestRateFormViewModel : ViewModelBase
             ? parsedTermMonths
             : null;
 
+        // Exactly one term unit must be filled.
+        var termError = (termDays is null) == (termMonths is null)
+            ? "Please enter either term days or term months, not both."
+            : string.Empty;
+
         decimal? balanceMin = null;
         BalanceMinError = string.Empty;
         if (BalanceMinText.Trim().Length > 0)
@@ -474,7 +492,12 @@ public sealed class InterestRateFormViewModel : ViewModelBase
             ? "Please choose a status."
             : string.Empty;
 
-        var isValid = !HasAccountTypeError && !HasAnnualRateError && !HasEarlyWithdrawalRateError
+        if (termError.Length > 0)
+        {
+            FormError = termError;
+        }
+
+        var isValid = termError.Length == 0 && !HasAccountTypeError && !HasAnnualRateError && !HasEarlyWithdrawalRateError
             && !HasBalanceMinError && !HasBalanceMaxError && !HasEffectiveFromError && !HasEffectiveToError && !HasStatusError;
 
         input = isValid

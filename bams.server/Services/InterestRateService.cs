@@ -14,6 +14,8 @@ public sealed class InterestRateService : IInterestRateService
 {
     private const int PageSize = 10;
     private const string ActiveStatus = "Active";
+    // Approximation used only for overlap matching; real month lengths vary from 28 to 31 days.
+    private const int DaysPerMonth = 30;
 
     private readonly ApplicationDbContext _dbContext;
 
@@ -68,7 +70,8 @@ public sealed class InterestRateService : IInterestRateService
         CreateInterestRateRequest request,
         CancellationToken cancellationToken)
     {
-        await ValidateAsync(request.AccountTypeId, request.BalanceMin, request.BalanceMax,
+        await ValidateAsync(request.AccountTypeId, request.TermDays, request.TermMonths,
+            request.BalanceMin, request.BalanceMax,
             request.AnnualRate, request.EarlyWithdrawalRate, request.EffectiveFrom, request.EffectiveTo,
             request.Status, cancellationToken);
 
@@ -114,7 +117,8 @@ public sealed class InterestRateService : IInterestRateService
             throw new NotFoundException(MessageCode.InterestRateRuleNotFound);
         }
 
-        await ValidateAsync(request.AccountTypeId, request.BalanceMin, request.BalanceMax,
+        await ValidateAsync(request.AccountTypeId, request.TermDays, request.TermMonths,
+            request.BalanceMin, request.BalanceMax,
             request.AnnualRate, request.EarlyWithdrawalRate, request.EffectiveFrom, request.EffectiveTo,
             request.Status, cancellationToken);
 
@@ -145,6 +149,8 @@ public sealed class InterestRateService : IInterestRateService
     // Shared validation for create and update.
     private async Task ValidateAsync(
         long accountTypeId,
+        int? termDays,
+        int? termMonths,
         decimal? balanceMin,
         decimal? balanceMax,
         decimal annualRate,
@@ -157,6 +163,12 @@ public sealed class InterestRateService : IInterestRateService
         if (string.IsNullOrWhiteSpace(status))
         {
             throw new ValidationException(MessageCode.RequiredFieldMissing);
+        }
+
+        // A rule has exactly one term unit: days or months, never both and never neither.
+        if ((termDays is null) == (termMonths is null))
+        {
+            throw new ValidationException(MessageCode.InvalidRequest);
         }
 
         if (annualRate < 0 || earlyWithdrawalRate < 0)
@@ -206,19 +218,21 @@ public sealed class InterestRateService : IInterestRateService
             return;
         }
 
+        // Term is compared in days. One month counts as 30 days, so "1 month" and "30 days" collide.
+        var termInDays = termDays ?? termMonths!.Value * DaysPerMonth;
+
         var hasOverlap = await _dbContext.InterestRateRules
             .AsNoTracking()
             .Where(existing =>
                 existing.Status == ActiveStatus &&
                 existing.AccountTypeId == accountTypeId &&
                 (excludedRuleId == null || existing.Id != excludedRuleId) &&
-                existing.TermDays == termDays &&
-                existing.TermMonths == termMonths &&
                 // Balance ranges overlap.
                 (existing.BalanceMin == null || balanceMax == null || existing.BalanceMin <= balanceMax) &&
                 (balanceMin == null || existing.BalanceMax == null || balanceMin <= existing.BalanceMax) &&
                 // Effective periods overlap.
                 (existing.EffectiveTo == null || existing.EffectiveTo >= effectiveFrom) &&
+                (existing.TermDays ?? existing.TermMonths * DaysPerMonth) == termInDays &&
                 (effectiveTo == null || existing.EffectiveFrom <= effectiveTo))
             .AnyAsync(cancellationToken);
 
@@ -227,4 +241,5 @@ public sealed class InterestRateService : IInterestRateService
             throw new ConflictException(MessageCode.InterestRateRuleOverlaps);
         }
     }
+
 }
