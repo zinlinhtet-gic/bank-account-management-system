@@ -71,6 +71,9 @@ public sealed class CashProposalEditorViewModel:ReconciliationOperationViewModel
     private static IReadOnlyList<CashSourceOption> KeepSelected(IReadOnlyList<CashSourceOption> values, params CashSourceOption?[] selected) =>
         values.Concat(selected.OfType<CashSourceOption>()).DistinctBy(value => value.Id).ToList();
     public ObservableCollection<CashDiscrepancyDefinition> Kinds { get; }=[];
+    // Only these discrepancy kinds are offered in the picker; other kinds stay defined server-side but hidden here.
+    private static readonly CashDiscrepancyKind[] VisibleCashDiscrepancyKinds =
+        [CashDiscrepancyKind.CountEntryError, CashDiscrepancyKind.BankExpenseNotRecorded];
     public CashDiscrepancyDefinition? SelectedKind { get=>_kind; set { if(SetProperty(ref _kind,value)) { if(value?.Kind==CashDiscrepancyKind.CountEntryError) Amount=""; Invalidate(); foreach(string name in new[]{nameof(NeedsAccount),nameof(NeedsTransaction),nameof(NeedsMovement),nameof(NeedsDestination),nameof(NeedsExpense),nameof(NeedsCounterpart),nameof(NeedsHandoff),nameof(NeedsAmount),nameof(AmountLabel),nameof(CounterpartOptions),nameof(NeedsSources),nameof(MovementOptions)}) OnPropertyChanged(name); } } }
     public int Step { get=>_step; private set { SetProperty(ref _step,value); OnPropertyChanged(nameof(IsStep1)); OnPropertyChanged(nameof(IsStep2)); OnPropertyChanged(nameof(IsStep3)); } }
     public bool IsStep1=>Step==1; public bool IsStep2=>Step==2; public bool IsStep3=>Step==3;
@@ -175,7 +178,7 @@ public sealed class CashProposalEditorViewModel:ReconciliationOperationViewModel
     public override Task InitializeAsync(CancellationToken ct=default)=>RunAsync(async()=>
     {
         await LoadSourcesAsync(ct);
-        Kinds.Clear(); foreach(CashDiscrepancyDefinition kind in await _unified.DefinitionsAsync(ct)) Kinds.Add(kind);
+        Kinds.Clear(); foreach(CashDiscrepancyDefinition kind in await _unified.DefinitionsAsync(ct)) if(VisibleCashDiscrepancyKinds.Contains(kind.Kind)) Kinds.Add(kind);
         if(ExceptionId.HasValue)
         {
             ReconciliationExceptionDetailResponse detail=await Existing.GetExceptionByIdAsync(ExceptionId.Value,ct);
