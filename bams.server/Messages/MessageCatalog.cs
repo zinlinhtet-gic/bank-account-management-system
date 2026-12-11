@@ -166,6 +166,7 @@ public static class MessageCatalog
             [MessageCode.UnsupportedGlAccountClass] = "A GL account has an unsupported account class.",
             [MessageCode.TransactionAccountingEntriesIncomplete] = "The transaction journal is missing required lines, contains duplicate lines, or has non-positive amounts.",
             [MessageCode.ReconciliationExceptionNotResolvable] = "A reconciliation exception can be resolved only after a correction is posted and reconciliation confirms the difference is cleared.",
+            [MessageCode.ReconciliationAssignmentRequiresClosedSession] = "Close the related cash sessions before assigning this reconciliation exception.",
             [MessageCode.CashSessionNotOpen] = "An open cash session for this teller or vault and business date is required.",
             [MessageCode.CashSessionAlreadyExists] = "You already have an open cash session for this position and business date.",
             [MessageCode.InsufficientCashPositionBalance] = "The current cash session does not have enough available cash for this withdrawal.",

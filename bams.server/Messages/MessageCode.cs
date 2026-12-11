@@ -212,6 +212,7 @@ public enum MessageCode
     CorrectionAlreadyApplied = 4491,
     CorrectionLegacyResubmit = 4492,
     CorrectionEvidenceRequired = 4493,
+    ReconciliationAssignmentRequiresClosedSession = 4494,
 
     // System / Infrastructure: 5000 - 5999
     InternalServerError = 5000,

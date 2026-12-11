@@ -62,6 +62,7 @@ public sealed class ReconciliationCorrectionService(ApplicationDbContext db, ICu
         if (exception.PositionSessionId.HasValue || exception.Status == OperationsConstants.ExceptionResolved ||
             request.Findings.Length > 2000 || !await db.Users.AnyAsync(x => x.Id == request.InvestigatorId && x.Status == UserStatus.Active, ct))
             throw new ValidationException(MessageCode.InvalidRequest);
+        await ReconciliationCheckService.EnsureAssignmentSessionsClosedAsync(db, exception, ct);
         exception.AssignedTo = request.InvestigatorId;
         exception.Notes = request.Findings;
         exception.DiscrepancyKind = request.Kind;

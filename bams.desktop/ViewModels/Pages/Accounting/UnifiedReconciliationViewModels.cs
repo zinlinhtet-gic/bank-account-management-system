@@ -3,6 +3,7 @@ using System.IO;
 using bams.desktop.Commands;
 using bams.desktop.Constants;
 using bams.desktop.DTOs.Accounting;
+using bams.desktop.Exceptions;
 using bams.desktop.Services;
 
 namespace bams.desktop.ViewModels.Pages.Accounting;
@@ -11,7 +12,9 @@ public sealed class ReconciliationActionDialog : ViewModelBase, IDialogViewModel
 {
     public event Action<bool>? CloseRequested;
     public bool CanCloseOnBackdropClick => false;
-    public bool CanCancel => true;
+    public bool CanCancel => !ConfirmCommand.IsRunning;
+    private string? _errorMessage;
+    public string? ErrorMessage { get => _errorMessage; private set => SetProperty(ref _errorMessage, value); }
     public string Title { get; }
     public bool IsAssignment { get; }
     public IReadOnlyList<ReconciliationStaffOptionResponse> Staff { get; }
@@ -19,13 +22,31 @@ public sealed class ReconciliationActionDialog : ViewModelBase, IDialogViewModel
     private string _note = "";
     public ReconciliationStaffOptionResponse? SelectedStaff { get => _selected; set => SetProperty(ref _selected,value); }
     public string Note { get => _note; set => SetProperty(ref _note,value); }
-    public RelayCommand ConfirmCommand { get; }
+    public AsyncRelayCommand ConfirmCommand { get; }
     public RelayCommand CancelCommand { get; }
-    public ReconciliationActionDialog(string title,bool assignment,IReadOnlyList<ReconciliationStaffOptionResponse>? staff = null)
+    public ReconciliationActionDialog(string title, bool assignment, IReadOnlyList<ReconciliationStaffOptionResponse>? staff = null,
+        Func<long, string, Task>? assignAsync = null)
     {
-        Title=title; IsAssignment=assignment; Staff=staff ?? [];
-        ConfirmCommand=new(_=> { if((!IsAssignment || SelectedStaff != null) && Note.Trim().Length>=5) CloseRequested?.Invoke(true); });
-        CancelCommand=new(_=>CloseRequested?.Invoke(false));
+        Title = title;
+        IsAssignment = assignment;
+        Staff = staff ?? [];
+        ConfirmCommand = new(async () =>
+        {
+            if (Note.Trim().Length < 5 || (IsAssignment && SelectedStaff is null)) return;
+            ErrorMessage = null;
+            try
+            {
+                if (assignAsync is not null)
+                    await assignAsync(SelectedStaff!.Id, Note);
+                CloseRequested?.Invoke(true);
+            }
+            catch (AppException error)
+            {
+                ErrorMessage = error.Message;
+            }
+        });
+        ConfirmCommand.CanExecuteChanged += (_, _) => OnPropertyChanged(nameof(CanCancel));
+        CancelCommand = new(_ => CloseRequested?.Invoke(false), _ => CanCancel);
     }
 }
 
@@ -72,9 +93,9 @@ public class UnifiedReconciliationViewModel : ReconciliationOperationViewModel
         {
             if(value is not UnifiedExceptionRow row) return;
             IReadOnlyList<ReconciliationStaffOptionResponse> staff=await Existing.GetInvestigatorOptionsAsync(default);
-            ReconciliationActionDialog dialog=new("Assign investigator",true,staff);
-            if(dialogs.ShowDialog(dialog) && dialog.SelectedStaff is not null)
-            { await unified.AssignAsync(row.Id,dialog.SelectedStaff.Id,dialog.Note); await LoadAsync(default); }
+            ReconciliationActionDialog dialog=new("Assign investigator", true, staff,
+                (investigatorId, note) => unified.AssignAsync(row.Id, investigatorId, note));
+            if (dialogs.ShowDialog(dialog)) await LoadAsync(default);
         }),_=>CanManage);
         ForcePassCommand=new(value=>RunAsync(async()=>
         {

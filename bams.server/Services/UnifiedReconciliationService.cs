@@ -212,6 +212,7 @@ public sealed partial class UnifiedReconciliationService(ApplicationDbContext db
             ?? throw new NotFoundException(MessageCode.ResourceNotFound);
         if (exception.Status is OperationsConstants.ExceptionResolved or OperationsConstants.ExceptionForcePassed)
             throw new ConflictException(MessageCode.Conflict);
+        await ReconciliationCheckService.EnsureAssignmentSessionsClosedAsync(db, exception, ct);
         db.ReconciliationExceptionHistories.Add(new ReconciliationExceptionHistory { Exception = exception,
             OldStatus = exception.Status, NewStatus = OperationsConstants.ExceptionUnderInvestigation,
             Note = $"Assigned investigator {request.InvestigatorId}. {request.Note}", ActorId = actor, CreatedAtUtc = DateTime.UtcNow });

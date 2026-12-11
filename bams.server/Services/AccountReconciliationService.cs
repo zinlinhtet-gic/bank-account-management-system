@@ -347,6 +347,8 @@ public sealed class AccountReconciliationService : IAccountReconciliationService
             throw new ValidationException(MessageCode.ReconciliationStatusTransitionInvalid);
         if (request.AssignedTo.HasValue && !await _db.Users.AnyAsync(item => item.Id == request.AssignedTo && item.Status != bams.server.Models.Security.UserStatus.Deleted, cancellationToken))
             throw new NotFoundException(MessageCode.UserNotFound);
+        if (request.AssignedTo.HasValue && request.AssignedTo != exception.AssignedTo)
+            await ReconciliationCheckService.EnsureAssignmentSessionsClosedAsync(_db, exception, cancellationToken);
         if (request.CorrectionTransactionId.HasValue && !await _db.Transactions.AnyAsync(item =>
                 item.Id == request.CorrectionTransactionId && item.PostedAt.HasValue &&
                 (item.TransactionStatus == TransactionStatus.Posted || item.TransactionStatus == TransactionStatus.Completed ||

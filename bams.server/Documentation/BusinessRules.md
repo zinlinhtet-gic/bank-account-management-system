@@ -278,3 +278,5 @@ A clean reconciliation Scan does not prove closing readiness. Normal close also 
 
 
 When changing a rule, update its service/constants first, then the relevant API contract and this page. Update [Message Codes](MessageCodes.md) if callers receive a new or changed code. Keep the OpenAPI contract in sync with public request/response changes.
+
+Cash and GL reconciliation exceptions require the related cash sessions to be closed before investigator assignment. Cash exceptions use their recorded session. Transaction and account exceptions use the associated cash movements or, when movements are missing, the initiating teller on the business date. Daily ledger exceptions cover all non-cancelled sessions on that date. A blocked assignment returns message code 4494.

@@ -1,6 +1,8 @@
 using bams.server.Constants;
 using bams.server.Data;
 using bams.server.DTO.Accounting;
+using bams.server.Exceptions;
+using bams.server.Messages;
 using bams.server.Models.Accounting;
 using bams.server.Models.Transactions;
 using bams.server.Services.Interfaces;
@@ -49,6 +51,42 @@ public sealed class ReconciliationCheckService(ApplicationDbContext db, IAccount
         await db.SaveChangesAsync(ct);
         await projections.GenerateProvisionalAsync(request.FromDate, ct);
         return result;
+    }
+
+    // Cash exceptions identify their session directly. GL exceptions identify a transaction,
+    // an account, or the entire business date.
+    internal static async Task EnsureAssignmentSessionsClosedAsync(ApplicationDbContext db,
+        ReconciliationException exception, CancellationToken ct)
+    {
+        IQueryable<CashPositionSession> sessions = db.CashPositionSessions
+            .Where(session => session.Status != OperationsConstants.CashSessionClosed);
+        if (exception.PositionSessionId is long sessionId)
+        {
+            sessions = sessions.Where(session => session.Id == sessionId);
+        }
+        else
+        {
+            sessions = sessions.Where(session => session.BusinessDate == exception.BusinessDate &&
+                session.Status != OperationsConstants.CashSessionCancelled);
+            if (exception.RelatedTransactionId.HasValue || exception.AccountId.HasValue)
+            {
+                IQueryable<Transaction> transactions = db.Transactions.Where(transaction =>
+                    exception.RelatedTransactionId.HasValue
+                        ? transaction.Id == exception.RelatedTransactionId
+                        : db.TransactionEntries.Any(entry => entry.TransactionId == transaction.Id &&
+                            entry.CustomerAccountId == exception.AccountId && entry.PostingDate == exception.BusinessDate));
+                sessions = sessions.Where(session => transactions.Any(transaction =>
+                    db.CashMovements.Any(movement =>
+                        (movement.TransactionId == transaction.Id || movement.CorrectionTransactionId == transaction.Id) &&
+                        (movement.SessionId == session.Id || movement.DestinationSessionId == session.Id)) ||
+                    (session.TellerId == transaction.InitiatedBy && transaction.BusinessDate == session.BusinessDate &&
+                        !db.CashMovements.Any(movement => movement.TransactionId == transaction.Id ||
+                            movement.CorrectionTransactionId == transaction.Id))));
+            }
+        }
+
+        if (await sessions.AnyAsync(ct))
+            throw new BusinessRuleException(MessageCode.ReconciliationAssignmentRequiresClosedSession);
     }
 
     private async Task UpsertAsync(string type, DateOnly date, long? transactionId, decimal debit, decimal credit, bool failed, CancellationToken ct)

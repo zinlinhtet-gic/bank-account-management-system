@@ -28,6 +28,8 @@ The Reconciliation master page runs unified account/GL and cash checks and displ
 
 Perform Reconcile opens a case-specific stepper: choose the discrepancy, provide required findings/evidence, then review the suggested amount and correction preview before submitting. Cash and account/GL cases use their corresponding inputs and operational posting workflows. Submitted proposals are immutable and require manager review. Self-approval is allowed only when the proposer is the sole active Manager system-wide and has correction approval permission.
 
+If an Account and GL or Cash assignment fails, the Assign investigator dialog shows the error and keeps the selected investigator and notes available for retry.
+
 The Reconciliation navigation group also contains Verification. Its Account and GL and Cash tabs list posted corrections whose verification is pending or failed, with the source date, posting date, execution transaction, and last result. Assigned investigators see only their work; correction approvers see all verification tasks. Retry verification runs checks without another financial posting. Passed tasks leave the queue; failed tasks remain with the latest result. This queue includes interrupted verification even if the exception was already marked resolved by a check.
 
 Approval appends linked transactions, accounting records, and GL entries atomically while preserving original entries. Cash-only custody corrections append cash movement records; financial cash corrections also post balanced accounting/GL entries. Verification reruns the relevant check; a passing result clears the exception. Force Pass is an authorized, reasoned decision for the observed source and prevents the exception from reappearing while that source remains unchanged.
