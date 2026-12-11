@@ -26,6 +26,35 @@ public sealed class AccountDocumentInputViewModel : ViewModelBase
     public bool CanChoosePhoto => NeedsFileUpload && IsPhoto;
     public bool IsSatisfied => HasExistingDocument || (HasFile && File.Exists(FilePath));
 
+    // Read only the signature so large files can be checked before submitting the form.
+    public string? GetUploadError(long? maximumBytes)
+    {
+        if (HasExistingDocument) return null;
+        if (!IsSatisfied) return $"Upload the required {DocumentLabel} document.";
+        try
+        {
+            using FileStream stream = File.OpenRead(FilePath!);
+            if (stream.Length == 0) return $"The {DocumentLabel} file is empty.";
+            if (maximumBytes.HasValue && stream.Length > maximumBytes.Value)
+                return $"The {DocumentLabel} file exceeds the limit of {maximumBytes:N0} bytes.";
+            Span<byte> header = stackalloc byte[8];
+            int length = stream.ReadAtLeast(header, header.Length, throwOnEndOfStream: false);
+            header = header[..length];
+            bool matches = Path.GetExtension(FilePath!).ToLowerInvariant() switch
+            {
+                ".pdf" => header.StartsWith("%PDF-"u8),
+                ".jpg" or ".jpeg" => header.StartsWith(new byte[] { 0xff, 0xd8, 0xff }),
+                ".png" => header.StartsWith(new byte[] { 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a }),
+                _ => false
+            };
+            return matches ? null : $"Choose a PDF, JPEG or PNG file with matching content for {DocumentLabel}.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return $"The {DocumentLabel} file could not be read. Choose it again.";
+        }
+    }
+
     public string DocumentType { get; }
     public string DocumentLabel => DocumentType switch
     {

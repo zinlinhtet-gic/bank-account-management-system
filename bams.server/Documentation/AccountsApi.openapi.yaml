@@ -442,7 +442,7 @@ paths:
         - $ref: '#/components/parameters/AccountId'
       responses:
         '200':
-          description: Account transaction entries, newest first.
+          description: Up to 10 transaction entries for this account, newest creation time first.
           content:
             application/json:
               schema:
@@ -460,7 +460,7 @@ paths:
         - $ref: '#/components/parameters/AccountId'
       responses:
         '200':
-          description: Account status changes, newest first.
+          description: Up to 10 status changes for this account, newest change time first.
           content:
             application/json:
               schema:
@@ -478,7 +478,7 @@ paths:
         - $ref: '#/components/parameters/AccountId'
       responses:
         '200':
-          description: Interest accrual periods, newest first.
+          description: Up to 10 interest accruals for this account, latest period end first.
           content:
             application/json:
               schema:

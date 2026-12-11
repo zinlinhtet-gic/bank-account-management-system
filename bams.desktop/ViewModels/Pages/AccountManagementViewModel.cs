@@ -179,7 +179,7 @@ public sealed class AccountManagementViewModel : ViewModelBase, IAsyncInitializa
     public bool ShowInterestAccrualsSectionMessage => IsLoadingInterestAccruals || InterestAccrualsErrorMessage is not null || InterestAccruals.Count == 0;
     public ObservableCollection<AccountRefererInputViewModel> RefererInputs { get; } = [];
     public int RequiredRefererCount => SelectedCreateType is null ? 0 :
-        CountRequiredReferers(Holder1) + CountRequiredReferers(Holder2);
+        CountRequiredReferers(Holder1) + (IsSharedAccount ? CountRequiredReferers(Holder2) : 0);
     public IReadOnlyList<string> StatusChangeOptions => SelectedAccount?.Status switch
     {
         "Active" => ["Frozen"],
@@ -256,6 +256,7 @@ public sealed class AccountManagementViewModel : ViewModelBase, IAsyncInitializa
             return;
         }
 
+        if (value > CreateStep && !ValidateOpeningSteps(CreateStep, value - 1)) return;
         MoveToCreateStep(value, "Stepper click");
     }
 
@@ -264,6 +265,8 @@ public sealed class AccountManagementViewModel : ViewModelBase, IAsyncInitializa
 
     private void MoveToCreateStep(int step, string source)
     {
+        OpeningErrors.Clear();
+        ErrorMessage = string.Empty;
         var previous = CreateStep;
         CreateStep = step;
         AppLog.WriteInformation($"Account creation step changed. Source={source}, From={previous}, To={CreateStep}, HighestUnlocked={MaxCreateStepReached}.");
@@ -290,7 +293,7 @@ public sealed class AccountManagementViewModel : ViewModelBase, IAsyncInitializa
 
     private System.Windows.Media.Brush GetStepperForeground(int step)
     {
-        var resourceKey = step < MaxCreateStepReached
+        var resourceKey = step < CreateStep
             ? "SuccessBrush"
             : step == CreateStep
                 ? "PrimaryBrush"
@@ -300,7 +303,7 @@ public sealed class AccountManagementViewModel : ViewModelBase, IAsyncInitializa
     }
 
     private System.Windows.Media.Brush GetStepperBackground(int step) =>
-        step < MaxCreateStepReached
+        step < CreateStep
             ? System.Windows.Application.Current?.TryFindResource("SuccessSoftBrush") as System.Windows.Media.Brush
                 ?? System.Windows.Media.Brushes.Transparent
             : System.Windows.Media.Brushes.Transparent;
@@ -546,71 +549,17 @@ public sealed class AccountManagementViewModel : ViewModelBase, IAsyncInitializa
     private async Task CreateAccountAsync()
     {
         ErrorMessage = string.Empty;
-        if (SelectedCreateType is null)
-        {
-            ShowError("Choose an account type.");
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(HolderNrc1))
-        {
-            ShowError("Enter the primary holder's NRC or passport number.");
-            return;
-        }
-
-        if (!decimal.TryParse(OpeningBalance, NumberStyles.Number, CultureInfo.InvariantCulture, out var openingBalance))
-        {
-            ShowError("Enter a valid opening balance.");
-            return;
-        }
-
-        if (openingBalance < SelectedCreateType.MinimumOpeningBalance)
-        {
-            ShowError($"The minimum opening balance for this product is {SelectedCreateType.MinimumOpeningBalance:N2}.");
-            return;
-        }
-
-        if (IsSharedAccount && (string.IsNullOrWhiteSpace(HolderNrc2) ||
-            !decimal.TryParse(OwnershipPercentage1, NumberStyles.Number, CultureInfo.InvariantCulture, out _) ||
-            !decimal.TryParse(OwnershipPercentage2, NumberStyles.Number, CultureInfo.InvariantCulture, out _)))
-        {
-            ShowError("Enter an NRC or passport number for both holders and valid ownership percentages for a shared account.");
-            return;
-        }
-
-        if (IsFixedDeposit && (!PayoutAccountId.HasValue || SelectedInterestRateRule is null))
-        {
-            ShowError("Choose a payout account and an interest rate rule for this fixed deposit.");
-            return;
-        }
-
-        // The account is opened for the looked-up customers, so they must still match the entered NRCs.
-        if (Holder1 is null || (IsSharedAccount && Holder2 is null))
-        {
-            ShowError("Look up each account holder by NRC or passport before continuing.");
-            return;
-        }
-        if (!AreHoldersKycVerified())
-        {
-            ShowError("Each account holder must have verified KYC. Use Customer Management to complete KYC, then look them up again.");
-            return;
-        }
-
-        // Re-checked here as well as on step 4: the documents may have been reset after that step was passed.
-        if (!ValidateRequiredDocuments())
-        {
-            return;
-        }
+        if (!IsStep5 || !ValidateOpeningSteps(1, 4)) return;
 
         var request = new CreateAccountCommand(
-            SelectedCreateType.Id,
-            openingBalance,
+            SelectedCreateType!.Id,
+            TryOptionalDecimal(OpeningBalance)!.Value,
             IsSharedAccount,
             NullIfBlank(HolderNrc1),
             IsSharedAccount ? NullIfBlank(HolderNrc2) : null,
             IsSharedAccount ? TryOptionalDecimal(OwnershipPercentage1) : null,
             IsSharedAccount ? TryOptionalDecimal(OwnershipPercentage2) : null,
-            NullIfBlank(SigningRule),
+            IsSharedAccount ? NullIfBlank(SigningRule) : null,
             RequiredDocumentInputs
                 .Select(input => new AccountDocumentUpload(input.DocumentType, null, input.FilePath, input.SourceCustomerDocumentId))
                 .ToArray(),
@@ -626,20 +575,25 @@ public sealed class AccountManagementViewModel : ViewModelBase, IAsyncInitializa
             {
                 SelectedAccount = await _accountService.CreateAccountAsync(request, CancellationToken.None);
             }
-            catch (AppException exception) when (exception.Code == MessageCode.ReusableAccountDocumentUnavailable)
+            catch (AppException exception)
             {
-                try
+                if (exception.Code == MessageCode.ReusableAccountDocumentUnavailable)
                 {
-                    if (!await RefreshOpeningDocumentsAsync()) return;
+                    // Refresh stale document choices while keeping the rejection visible on review.
+                    try
+                    {
+                        await RefreshOpeningDocumentsAsync();
+                    }
+                    catch (Exception refreshException)
+                    {
+                        LogException("Refresh account document availability", refreshException);
+                    }
                 }
-                catch (Exception refreshException)
-                {
-                    LogException("Refresh account document availability", refreshException);
-                    ShowError(exception.Message);
-                    return;
-                }
-                CreateStep = SelectedCreateType is null ? 3 : 4;
-                ShowError(exception.Message);
+
+                LogException("Create account", exception);
+                foreach (string message in exception.Message.Split(
+                    ['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    OpeningErrors.Add(message);
                 return;
             }
             Screen = "Detail";
@@ -728,86 +682,106 @@ public sealed class AccountManagementViewModel : ViewModelBase, IAsyncInitializa
         }
     }
 
-    private async Task ContinueCreateStepAsync()
+    public ObservableCollection<string> OpeningErrors { get; } = [];
+
+    private Task ContinueCreateStepAsync()
     {
+        if (ValidateOpeningSteps(CreateStep, CreateStep))
+            AdvanceCreateStep(CreateStep + 1);
+        return Task.CompletedTask;
+    }
+
+    private bool CanContinueCreateStep() => !IsBusy && IsNotStep5;
+
+    // Use the same local checks for Continue, forward tab clicks, and final submission.
+    private bool ValidateOpeningSteps(int first, int last)
+    {
+        OpeningErrors.Clear();
         ErrorMessage = string.Empty;
-        if (CreateStep == 1)
+        for (int step = first; step <= last; step++)
         {
-            AdvanceCreateStep(2);
-            return;
-        }
-        if (CreateStep == 2)
-        {
-            if (Holder1 is null || (IsSharedAccount && Holder2 is null))
-            {
-                ShowError("Look up each account holder by NRC or passport. Customers must be registered before continuing.");
-                return;
-            }
-            if (!AreHoldersKycVerified())
-            {
-                ShowError("Each account holder must have verified KYC. Use Customer Management to complete KYC, then look them up again.");
-                return;
-            }
-            await RunBusyAsync(async () =>
-            {
-                if (!await RefreshOpeningDocumentsAsync()) return;
-                AdvanceCreateStep(3);
-            }, "Could not load account-opening options.");
-            return;
-        }
-        if (CreateStep == 3 && SelectedCreateType is null)
-        {
-            ShowError("Choose an eligible account type.");
-            return;
-        }
-        if (CreateStep == 4 && !ValidateRequiredDocuments())
-        {
-            return;
-        }
-        if (CreateStep == 4 && IsFixedDeposit &&
-            (!PayoutAccountId.HasValue || SelectedInterestRateRule is null))
-        {
-            ShowError("Choose an eligible payout account and an interest rate rule for this fixed deposit.");
-            return;
-        }
-        AdvanceCreateStep(Math.Min(5, CreateStep + 1));
-    }
-
-    private bool CanContinueCreateStep()
-    {
-        if (IsBusy)
-        {
+            string[] errors = GetOpeningErrors(step).ToArray();
+            if (errors.Length == 0) continue;
+            MoveToCreateStep(step, "Validation");
+            foreach (string error in errors) OpeningErrors.Add(error);
             return false;
         }
-
-        return CreateStep switch
-        {
-            1 => true,
-            2 => Holder1 is not null &&
-                 (!IsSharedAccount || Holder2 is not null) &&
-                 AreHoldersKycVerified(),
-            3 => SelectedCreateType is not null,
-            4 => RequiredDocumentInputs.All(input => input.IsSatisfied) &&
-                 (!IsFixedDeposit || (PayoutAccountId.HasValue && SelectedInterestRateRule is not null)),
-            _ => false
-        };
-    }
-
-    // Checks every required document has an existing file chosen; shows which are missing and returns false otherwise.
-    private bool ValidateRequiredDocuments()
-    {
-        var missing = RequiredDocumentInputs
-            .Where(input => !input.IsSatisfied)
-            .Select(input => input.DocumentType)
-            .ToArray();
-        if (missing.Length > 0)
-        {
-            ShowError($"Upload required documents: {string.Join(", ", missing)}.");
-            return false;
-        }
-
         return true;
     }
+
+    private IEnumerable<string> GetOpeningErrors(int step)
+    {
+        // Ownership is a binary choice with Individual selected by default.
+        if (step == 2)
+        {
+            if (string.IsNullOrWhiteSpace(HolderNrc1))
+                yield return "Enter the primary holder's NRC or passport number.";
+            if (IsSharedAccount)
+            {
+                if (string.IsNullOrWhiteSpace(HolderNrc2))
+                    yield return "Enter the second holder's NRC or passport number.";
+                else if (!IsDifferentNrc(HolderNrc1, HolderNrc2) || (Holder1 != null && Holder1.Id == Holder2?.Id))
+                    yield return "Choose two different account holders.";
+                decimal? first = TryOptionalDecimal(OwnershipPercentage1);
+                decimal? second = TryOptionalDecimal(OwnershipPercentage2);
+                if (first is null or <= 0 or > 100 || second is null or <= 0 or > 100)
+                    yield return "Each ownership percentage must be greater than zero and at most 100.";
+                else if (first + second != 100)
+                    yield return "The ownership percentages must add up to 100.";
+                if (SigningRule.Trim().Length > SigningRuleMaximumLength)
+                    yield return $"The signing rule must be {SigningRuleMaximumLength} characters or fewer.";
+            }
+
+            if (Holder1 is null || (IsSharedAccount && Holder2 is null))
+                yield return "Use Find customer(s) to look up each holder.";
+            else if (!AreHoldersKycVerified())
+                yield return "Each holder must have verified KYC.";
+            else if (_openingOptions is null)
+                yield return "Use Find customer(s) to load eligible account products.";
+        }
+        if (step == 3 && (SelectedCreateType is null || !EligibleAccountTypes.Contains(SelectedCreateType)))
+            yield return "Choose an eligible account type.";
+        if (step != 4) yield break;
+
+        foreach (AccountDocumentInputViewModel input in RequiredDocumentInputs)
+            if (input.GetUploadError(_openingOptions?.MaximumFileSizeBytes) is string error) yield return error;
+
+        string[] nrcs = RefererInputs.Select(input => input.Nrc.Trim()).ToArray();
+        if (nrcs.Any(string.IsNullOrWhiteSpace))
+            yield return "Enter an NRC for each referrer or remove unused rows.";
+        if (nrcs.Count(nrc => nrc.Length > 0) < RequiredRefererCount)
+            yield return $"Enter at least {RequiredRefererCount} referrer NRCs.";
+        if (nrcs.Distinct(StringComparer.OrdinalIgnoreCase).Count() != nrcs.Length)
+            yield return "Each referrer must have a different NRC.";
+        if (nrcs.Any(nrc => nrc.Length > 0 && (!IsDifferentNrc(nrc, Holder1?.NrcNumber) ||
+            (IsSharedAccount && !IsDifferentNrc(nrc, Holder2?.NrcNumber)))))
+            yield return "An account holder cannot be a referrer.";
+
+        decimal? balance = TryOptionalDecimal(OpeningBalance);
+        if (!balance.HasValue)
+            yield return "Enter a valid opening balance.";
+        else if (SelectedCreateType is not null && balance < SelectedCreateType.MinimumOpeningBalance)
+            yield return $"The minimum opening balance is {SelectedCreateType.MinimumOpeningBalance:N2}.";
+        if (IsFixedDeposit && !PayoutAccounts.Any(account => account.Id == PayoutAccountId))
+            yield return "Choose an eligible payout account.";
+        if (!IsFixedDeposit) yield break;
+        if (!RenewalInstructions.Contains(RenewalInstruction))
+            yield return "Choose a renewal instruction.";
+        if (SelectedInterestRateRule is not { } rule || !InterestRateRules.Contains(rule))
+        {
+            yield return "Choose an eligible interest rate rule.";
+            yield break;
+        }
+
+        DateOnly today = DateOnly.FromDateTime(MyanmarTimeDisplay.ToMyanmarTime(DateTime.UtcNow));
+        if (today < rule.EffectiveFrom || today > rule.EffectiveTo ||
+            (rule.TermDays is > 0) == (rule.TermMonths is > 0))
+            yield return "Choose an interest rate rule with a valid term for today's business date.";
+        if (balance < rule.BalanceMin || balance > rule.BalanceMax)
+            yield return "The opening balance falls outside the selected interest rate rule's balance range.";
+    }
+
+    private const int SigningRuleMaximumLength = 100;
 
     // Rebuilds the file inputs whenever the selected product changes so uploads always match its requirements.
     private void LoadRequiredDocumentInputs(long? accountTypeId)
@@ -834,6 +808,7 @@ public sealed class AccountManagementViewModel : ViewModelBase, IAsyncInitializa
     // Discards document decisions whenever the account's customer identities change.
     private void InvalidateOpeningDocuments()
     {
+        OpeningErrors.Clear();
         _holderRevision++;
         _openingOptions = null;
         RequiredDocumentInputs.Clear();
@@ -950,8 +925,11 @@ public sealed class AccountManagementViewModel : ViewModelBase, IAsyncInitializa
                     missingCustomerNrcs.Add(secondIdentifier.Trim());
                 }
             }
-        }, "Could not look up the account holders.");
+            if (AreHoldersKycVerified() && (!shared || Holder1?.Id != Holder2?.Id))
+                await RefreshOpeningDocumentsAsync();
+        }, "Could not load the account holders or their opening options.");
         if (revision != _holderRevision) return;
+        if (!string.IsNullOrEmpty(ErrorMessage)) return;
         if (missingCustomerNrcs.Count > 0)
         {
             ShowError($"Customer(s) not found: {string.Join(", ", missingCustomerNrcs)}. Register them in Customer Management, then look them up again.");

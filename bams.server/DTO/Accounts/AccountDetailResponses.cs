@@ -5,7 +5,7 @@ using bams.server.Models.Transactions;
 namespace bams.server.DTO.Accounts;
 
 public sealed record CustomerLookupResponse(long Id, string CustomerNo, string FullName, DateOnly DateOfBirth, string? NrcNumber, string? Phone, string? Email, string Status, CustomerType CustomerType, KycStatus KycStatus);
-public sealed record AccountOpeningOptionsResponse(IReadOnlyList<bams.server.DTO.Products.AccountTypeResponse> AccountTypes, IReadOnlyList<AccountTypeRequiredDocumentResponse> RequiredDocuments, IReadOnlyList<OwnedAccountOptionResponse> PayoutAccounts, IReadOnlyList<ReusableCustomerDocumentResponse> ReusableDocuments);
+public sealed record AccountOpeningOptionsResponse(IReadOnlyList<bams.server.DTO.Products.AccountTypeResponse> AccountTypes, IReadOnlyList<AccountTypeRequiredDocumentResponse> RequiredDocuments, IReadOnlyList<OwnedAccountOptionResponse> PayoutAccounts, IReadOnlyList<ReusableCustomerDocumentResponse> ReusableDocuments, long? MaximumFileSizeBytes = null);
 /// <summary>An eligible customer file selected for automatic reuse, without exposing its storage path.</summary>
 public sealed record ReusableCustomerDocumentResponse(long Id, long CustomerId, string HolderName, DocumentType DocumentType, string? DocumentNumber, DateOnly? ExpiryDate);
 public sealed record AccountTypeRequiredDocumentResponse(long AccountTypeId, DocumentType DocumentType);

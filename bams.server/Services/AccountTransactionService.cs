@@ -41,6 +41,7 @@ public sealed class AccountTransactionService : IAccountTransactionService
             .OrderByDescending(entry => entry.CreatedAt)
             // Entries of one posting share a timestamp; the id keeps their order stable.
             .ThenByDescending(entry => entry.Id)
+            .Take(AccountConstants.AccountDetailRowLimit)
             .Select(entry => new AccountTransactionDetailResponse(
                 entry.Id,
                 entry.Transaction!.TransactionNo,

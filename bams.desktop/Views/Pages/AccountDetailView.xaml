@@ -49,60 +49,135 @@
             </UniformGrid>
           </StackPanel>
         </Border>
-        <TextBlock Text="Customers" Style="{StaticResource Text.Subheading}"/><ItemsControl ItemsSource="{Binding Workflow.SelectedAccount.Customers}"><ItemsControl.ItemTemplate><DataTemplate><StackPanel Margin="0,3"><TextBlock Text="{Binding FullName}"/><TextBlock Text="{Binding CustomerId, StringFormat=Customer ID: {0}}"/><TextBlock Text="{Binding CustomerNo}"/><TextBlock Text="{Binding IsPrimary, StringFormat=Primary holder: {0}}"/><TextBlock Text="{Binding NrcNumber}"/><TextBlock Text="{Binding PassportNumber}"/></StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
-<TextBlock Text="Transactions" Style="{StaticResource Text.Subheading}" Margin="0,8" />
-        <ItemsControl ItemsSource="{Binding Workflow.AccountTransactions, diag:PresentationTraceSources.TraceLevel=High}">
+        <TextBlock Text="Customer information" Style="{StaticResource Text.Subheading}" Margin="0,4,0,10" />
+        <ItemsControl x:Name="CustomerCards" ItemsSource="{Binding Workflow.SelectedAccount.Customers}"
+                      MaxWidth="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
+                      HorizontalAlignment="Left">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate>
-              <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Padding="10" Margin="0,3">
-                <DockPanel>
-                  <TextBlock Text="{Binding TransactionNo}" Style="{StaticResource Text.Mono}" />
-                  <TextBlock Text="{Binding Amount, Converter={StaticResource Money}}" Style="{StaticResource Text.Mono}" DockPanel.Dock="Right" />
-                  <TextBlock Text="{Binding TransactionType}" Style="{StaticResource Text.Body}" Margin="14,0,0,0" />
-                  <TextBlock Text="{Binding TransactionStatus}" Style="{StaticResource Text.Caption}" Margin="10,0,0,0" />
-                  <TextBlock Text="{Binding EntryType}" Style="{StaticResource Text.Caption}" Margin="10,0,0,0" />
-                  <TextBlock Text="{Binding CreatedAt, StringFormat={}{0:dd MMM yyyy HH:mm}}" Style="{StaticResource Text.Caption}" DockPanel.Dock="Bottom" Margin="0,6,0,0" />
-                </DockPanel>
+              <Border Width="312" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource BorderBrush}"
+                      BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,10,10">
+                <StackPanel>
+                  <TextBlock Text="{Binding FullName}" Style="{StaticResource Text.Title}" TextWrapping="Wrap" />
+                  <TextBlock Margin="0,2,0,12">
+                    <TextBlock.Style>
+                      <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
+                        <Setter Property="Text" Value="Joint holder" />
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding IsPrimary}" Value="True">
+                            <Setter Property="Text" Value="Primary holder" />
+                            <Setter Property="Foreground" Value="{StaticResource PrimaryBrush}" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </TextBlock.Style>
+                  </TextBlock>
+                  <Separator Margin="0,0,0,10" />
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,12,0">
+                      <TextBlock Text="Customer number" Style="{StaticResource Text.FieldLabel}" />
+                      <TextBlock Text="{Binding CustomerNo}" Style="{StaticResource Text.Mono}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Text="Customer ID" Style="{StaticResource Text.FieldLabel}" />
+                      <TextBlock Text="{Binding CustomerId}" Style="{StaticResource Text.Mono}" />
+                    </StackPanel>
+                  </Grid>
+                  <StackPanel Margin="0,10,0,0">
+                    <StackPanel.Style>
+                      <Style TargetType="StackPanel">
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding NrcNumber, TargetNullValue=''}" Value="">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </StackPanel.Style>
+                    <TextBlock Text="NRC number" Style="{StaticResource Text.FieldLabel}" />
+                    <TextBlock Text="{Binding NrcNumber}" Style="{StaticResource Text.Mono}" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <StackPanel Margin="0,10,0,0">
+                    <StackPanel.Style>
+                      <Style TargetType="StackPanel">
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding PassportNumber, TargetNullValue=''}" Value="">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </StackPanel.Style>
+                    <TextBlock Text="Passport number" Style="{StaticResource Text.FieldLabel}" />
+                    <TextBlock Text="{Binding PassportNumber}" Style="{StaticResource Text.Mono}" TextWrapping="Wrap" />
+                  </StackPanel>
+                </StackPanel>
               </Border>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
+        <TextBlock Text="No customers linked to this account." Margin="0,0,0,10">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock" BasedOn="{StaticResource Text.BodyMuted}">
+              <Setter Property="Visibility" Value="Collapsed" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding HasItems, ElementName=CustomerCards}" Value="False">
+                  <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
+        <TextBlock Text="Transactions" Style="{StaticResource Text.Subheading}" Margin="0,8" />
+        <DataGrid ItemsSource="{Binding Workflow.AccountTransactions}" Style="{StaticResource Table}"
+                  AutomationProperties.Name="Transactions" IsReadOnly="True" AutoGenerateColumns="False"
+                  MaxWidth="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="Transaction number" Binding="{Binding TransactionNo}" ElementStyle="{StaticResource Table.Text.Code}" Width="*" />
+            <DataGridTextColumn Header="Created" Binding="{Binding CreatedAt, StringFormat={}{0:dd MMM yyyy HH:mm}}" ElementStyle="{StaticResource Table.Text}" Width="*" />
+            <DataGridTextColumn Header="Type" Binding="{Binding TransactionType}" ElementStyle="{StaticResource Table.Text}" Width="*" />
+            <DataGridTextColumn Header="Entry" Binding="{Binding EntryType}" ElementStyle="{StaticResource Table.Text}" Width="*" />
+            <DataGridTextColumn Header="Amount" Binding="{Binding Amount, Converter={StaticResource Money}}" ElementStyle="{StaticResource Table.Text.Mono}" Width="*" />
+            <DataGridTextColumn Header="Status" Binding="{Binding TransactionStatus}" ElementStyle="{StaticResource Table.Text}" Width="*" />
+          </DataGrid.Columns>
+        </DataGrid>
         <Border Visibility="{Binding Workflow.ShowTransactionsSectionMessage, Converter={StaticResource BooleanToVisibilityConverter}}" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,3">
           <TextBlock Text="{Binding Workflow.TransactionsSectionMessage}" Style="{StaticResource Text.BodyMuted}" />
         </Border>
         <TextBlock Text="Status history" Style="{StaticResource Text.Subheading}" Margin="0,14,0,8" />
-        <ItemsControl ItemsSource="{Binding Workflow.AccountStatusHistory, diag:PresentationTraceSources.TraceLevel=High}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Padding="10" Margin="0,3">
-                <DockPanel>
-                  <TextBlock Text="{Binding OldStatus}" />
-                  <TextBlock Text=" → " />
-                  <TextBlock Text="{Binding NewStatus}" Style="{StaticResource Text.Title}" />
-                  <TextBlock Text="{Binding ChangedAt, StringFormat={}{0:dd MMM yyyy HH:mm}}" Style="{StaticResource Text.Caption}" DockPanel.Dock="Right" />
-                </DockPanel>
-              </Border>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <DataGrid ItemsSource="{Binding Workflow.AccountStatusHistory}" Style="{StaticResource Table}"
+                  AutomationProperties.Name="Status history" IsReadOnly="True" AutoGenerateColumns="False"
+                  MaxWidth="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="Changed" Binding="{Binding ChangedAt, StringFormat={}{0:dd MMM yyyy HH:mm}}" ElementStyle="{StaticResource Table.Text}" Width="*" />
+            <DataGridTextColumn Header="Previous status" Binding="{Binding OldStatus}" ElementStyle="{StaticResource Table.Text}" Width="*" />
+            <DataGridTextColumn Header="New status" Binding="{Binding NewStatus}" ElementStyle="{StaticResource Table.Text}" Width="*" />
+            <DataGridTextColumn Header="Changed by" Binding="{Binding ChangedBy}" ElementStyle="{StaticResource Table.Text}" Width="*" />
+            <DataGridTextColumn Header="Reason" Binding="{Binding Reason}" ElementStyle="{StaticResource Table.Text}" Width="*" />
+          </DataGrid.Columns>
+        </DataGrid>
         <Border Visibility="{Binding Workflow.ShowStatusHistorySectionMessage, Converter={StaticResource BooleanToVisibilityConverter}}" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,3">
           <TextBlock Text="{Binding Workflow.StatusHistorySectionMessage}" Style="{StaticResource Text.BodyMuted}" />
         </Border>
         <TextBlock Text="Interest accruals" Style="{StaticResource Text.Subheading}" Margin="0,14,0,8" />
-        <ItemsControl ItemsSource="{Binding Workflow.InterestAccruals, diag:PresentationTraceSources.TraceLevel=High}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Padding="10" Margin="0,3">
-                <DockPanel>
-                  <TextBlock Text="{Binding PeriodStart}" />
-                  <TextBlock Text=" – " />
-                  <TextBlock Text="{Binding PeriodEnd}" />
-                  <TextBlock Text="{Binding CalculatedAmount, Converter={StaticResource Money}}" DockPanel.Dock="Right" />
-                </DockPanel>
-              </Border>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <DataGrid ItemsSource="{Binding Workflow.InterestAccruals}" Style="{StaticResource Table}"
+                  AutomationProperties.Name="Interest accruals" IsReadOnly="True" AutoGenerateColumns="False"
+                  MaxWidth="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="Period start" Binding="{Binding PeriodStart, StringFormat={}{0:dd MMM yyyy}}" ElementStyle="{StaticResource Table.Text}" Width="*" />
+            <DataGridTextColumn Header="Period end" Binding="{Binding PeriodEnd, StringFormat={}{0:dd MMM yyyy}}" ElementStyle="{StaticResource Table.Text}" Width="*" />
+            <DataGridTextColumn Header="Calculation balance" Binding="{Binding CalculationBalance, Converter={StaticResource Money}}" ElementStyle="{StaticResource Table.Text.Mono}" Width="*" />
+            <DataGridTextColumn Header="Interest accrued" Binding="{Binding CalculatedAmount, Converter={StaticResource Money}}" ElementStyle="{StaticResource Table.Text.Mono}" Width="*" />
+            <DataGridTextColumn Header="Status" Binding="{Binding Status}" ElementStyle="{StaticResource Table.Text}" Width="*" />
+          </DataGrid.Columns>
+        </DataGrid>
         <Border Visibility="{Binding Workflow.ShowInterestAccrualsSectionMessage, Converter={StaticResource BooleanToVisibilityConverter}}" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,3">
           <TextBlock Text="{Binding Workflow.InterestAccrualsSectionMessage}" Style="{StaticResource Text.BodyMuted}" />
         </Border>

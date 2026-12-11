@@ -1,3 +1,4 @@
+using bams.server.Constants;
 using bams.server.Data;
 using bams.server.DTO.Accounts;
 using bams.server.Exceptions;
@@ -29,6 +30,8 @@ public sealed class AccountStatusHistoryService : IAccountStatusHistoryService
         return await _dbContext.AccountStatusHistories.AsNoTracking()
             .Where(history => history.AccountId == accountId)
             .OrderByDescending(history => history.ChangedAt)
+            .ThenByDescending(history => history.Id)
+            .Take(AccountConstants.AccountDetailRowLimit)
             .Select(history => new AccountStatusHistoryResponse(
                 history.Id,
                 history.OldStatus,

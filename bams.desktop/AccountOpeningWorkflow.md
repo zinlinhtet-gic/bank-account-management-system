@@ -8,6 +8,8 @@ The document step displays each covered requirement as “Already uploaded — w
 
 Creation submits either `Documents[i].SourceCustomerDocumentId` or `Documents[i].File`. The server independently validates sources and creates private account copies, initially pending verification. Later customer-document changes do not affect those copies.
 
-Holder changes clear previous availability and uploads; late lookup/options responses are ignored. Product changes rebuild the document requirements. If submission returns `ReusableAccountDocumentUnavailable` (3134), refresh options, preserve valid local uploads, return to the documents step, and show the error without leaving the form.
+Holder changes clear previous availability and uploads; late lookup/options responses are ignored. Product changes rebuild the document requirements. If submission returns `ReusableAccountDocumentUnavailable` (3134), refresh options, preserve valid local uploads, and keep the server message visible on the review step. Submission errors appear as bullets, one per message line.
 
 Deploy the server and `ReuseCustomerDocumentsForAccountOpening` migration before this desktop version. Existing account documents have no source ID. Existing upload-only clients remain supported.
+
+Find customer(s) loads eligible products with their minimum opening deposits and the configured upload size limit. The settings step shows the selected product's minimum. Continue and forward tab navigation validate locally. Create account repeats the checks before submitting for server validation. Previous step highlights the newly displayed tab.

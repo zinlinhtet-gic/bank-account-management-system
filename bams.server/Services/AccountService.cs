@@ -1,4 +1,6 @@
 using bams.server.Utils;
+using bams.server.Configuration;
+using Microsoft.Extensions.Options;
 using System.Globalization;
 using System.Text;
 using bams.server.Constants;
@@ -29,6 +31,8 @@ public sealed class AccountService : IAccountService
     private readonly IAccountTransactionService _accountTransactionService;
     private readonly ICurrentUserService _currentUserService;
 
+    private readonly long _maximumFileSizeBytes;
+
     public AccountService(
         ApplicationDbContext dbContext,
         IAccountDocumentService accountDocumentService,
@@ -38,7 +42,8 @@ public sealed class AccountService : IAccountService
         IFixedDepositService fixedDepositService,
         IAuditLogService auditLogService,
         IAccountTransactionService accountTransactionService,
-        ICurrentUserService currentUserService)
+        ICurrentUserService currentUserService,
+        IOptions<FileUploadOptions> uploadOptions)
     {
         _dbContext = dbContext;
         _accountDocumentService = accountDocumentService;
@@ -49,6 +54,7 @@ public sealed class AccountService : IAccountService
         _auditLogService = auditLogService;
         _accountTransactionService = accountTransactionService;
         _currentUserService = currentUserService;
+        _maximumFileSizeBytes = uploadOptions.Value.MaximumFileSizeBytes;
     }
 
     /// <summary>
@@ -217,7 +223,7 @@ public sealed class AccountService : IAccountService
             holders[0].Id,
             cancellationToken);
         var reusableDocuments = await _accountDocumentService.GetReusableDocumentsAsync(holderIds, cancellationToken);
-        return new AccountOpeningOptionsResponse(eligibleTypes, requiredDocuments, payoutAccounts, reusableDocuments);
+        return new AccountOpeningOptionsResponse(eligibleTypes, requiredDocuments, payoutAccounts, reusableDocuments, _maximumFileSizeBytes);
     }
 
     /// <summary>Gets calculated interest accrual periods for an account.</summary>
@@ -226,6 +232,8 @@ public sealed class AccountService : IAccountService
         await EnsureAccountExistsAsync(accountId, cancellationToken);
         return await _dbContext.InterestAccruals.AsNoTracking().Where(entry => entry.AccountId == accountId)
             .OrderByDescending(entry => entry.PeriodEnd)
+            .ThenByDescending(entry => entry.Id)
+            .Take(AccountConstants.AccountDetailRowLimit)
             .Select(entry => new InterestAccrualResponse(entry.Id, entry.PeriodStart, entry.PeriodEnd,
                 entry.CalculationBalance, entry.AnnualRate, entry.CalculatedAmount, entry.Status,
                 entry.CalculatedAt, entry.PostedAt)).ToListAsync(cancellationToken);

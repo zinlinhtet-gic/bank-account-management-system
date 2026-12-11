@@ -17,6 +17,7 @@ public static class AccountConstants
     public const int AccountNumberSequenceWidth = 4;
     public const int MaximumHourlyAccountNumberSequence = 9_999;
     public const int MinimumAccountPageSize = 1;
+    public const int AccountDetailRowLimit = 10;
     public const int DefaultAccountPageSize = 20;
     public const int MaximumAccountPageSize = 100;
     public const decimal MinimumOwnershipPercentage = 0m;

@@ -4,6 +4,15 @@
     <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Base}" />
   </UserControl.Resources>
   <Grid Margin="28">
+    <Grid.Style>
+      <Style TargetType="Grid">
+        <Style.Triggers>
+          <DataTrigger Binding="{Binding Workflow.IsBusy}" Value="True">
+            <Setter Property="IsEnabled" Value="False" />
+          </DataTrigger>
+        </Style.Triggers>
+      </Style>
+    </Grid.Style>
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
@@ -134,6 +143,7 @@
                 </StackPanel>
               </Border>
               <TextBlock Text="Opening balance" Style="{StaticResource Text.FieldLabel}" Margin="0,16,0,0" />
+              <TextBlock Style="{StaticResource Text.BodyMuted}" Text="{Binding Workflow.SelectedCreateType.MinimumOpeningBalance, StringFormat='Minimum opening deposit: {0:N2}'}" />
               <TextBox t:ThemeAssist.Placeholder="e.g. 1,000,000" Style="{StaticResource Input.Money}" Text="{Binding Workflow.OpeningBalance, UpdateSourceTrigger=PropertyChanged}" />
               <StackPanel Visibility="{Binding Workflow.IsFixedDeposit, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <TextBlock Text="Interest rate rule" Style="{StaticResource Text.FieldLabel}" Margin="0,12,0,0" />
@@ -153,6 +163,18 @@
               <TextBlock Text="{Binding Workflow.OpeningBalance}" />
               <Button Content="Create account" Style="{StaticResource Button.Primary}" Command="{Binding Workflow.CreateAccountCommand}" Margin="0,16,0,0" HorizontalAlignment="Left" />
             </StackPanel>
+            <ItemsControl ItemsSource="{Binding Workflow.OpeningErrors}" AutomationProperties.LiveSetting="Polite">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <BulletDecorator Margin="0,4,0,0">
+                    <BulletDecorator.Bullet>
+                      <TextBlock Text="&#x2022;" Style="{StaticResource Text.Error}" Margin="0,0,6,0" />
+                    </BulletDecorator.Bullet>
+                    <TextBlock Text="{Binding}" Style="{StaticResource Text.Error}" TextWrapping="Wrap" />
+                  </BulletDecorator>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
             <TextBlock Text="{Binding Workflow.ErrorMessage}" Style="{StaticResource Text.Error}" Margin="0,12,0,0" />
             <DockPanel Margin="0,18,0,0">
               <Button Content="Previous step" Style="{StaticResource Button.Ghost}" Command="{Binding Workflow.BackCreateStepCommand}" />
