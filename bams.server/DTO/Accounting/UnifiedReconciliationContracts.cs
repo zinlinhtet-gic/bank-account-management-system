@@ -57,7 +57,12 @@ public sealed record ReconciliationVerificationTask(long ProposalId, long Except
     VerificationStatus Verification, string? VerificationNote, DateTime? VerifiedAtUtc);
 
 public sealed record CashSourceOption(long Id, string Label, long? SessionId = null, decimal? Amount = null,
-    long? TransactionId = null, long? DestinationSessionId = null, string? Type = null);
+    long? TransactionId = null, long? DestinationSessionId = null, string? Type = null)
+{
+    public string? AccountType { get; init; }
+    public string? AccountHolders { get; init; }
+    public decimal? AvailableBalance { get; init; }
+}
 public sealed record CashSourceCatalog(long ExceptionId, long SourceSessionId,
     IReadOnlyList<CashSourceOption> Accounts, IReadOnlyList<CashSourceOption> Transactions,
     IReadOnlyList<CashSourceOption> Movements, IReadOnlyList<CashSourceOption> Sessions, IReadOnlyList<CashSourceOption> Handoffs)

@@ -7,7 +7,7 @@ namespace bams.desktop.Services;
 public sealed class UnifiedReconciliationClient(ApiClient api)
 {
     private const string Root = "/api/reconciliation";
-    public Task<CashSourceCatalog> SourcesAsync(long id, string? search, CancellationToken ct = default) => api.GetAsync<CashSourceCatalog>($"{Root}/cash/exceptions/{id}/sources?search={Uri.EscapeDataString(search ?? "")}", ct);
+    public Task<CashSourceCatalog> SourcesAsync(long id, string? search, CancellationToken ct = default, bool accountNumbersOnly = false) => api.GetAsync<CashSourceCatalog>($"{Root}/cash/exceptions/{id}/sources?accountNumbersOnly={accountNumbersOnly}&search={Uri.EscapeDataString(search ?? "")}", ct);
     public Task<CashProposalEvidence> CashEvidenceAsync(long id, CancellationToken ct = default) => api.GetAsync<CashProposalEvidence>($"{Root}/cash/proposals/{id}/evidence", ct);
     public Task<EndOfDayAuditReport?> AuditAsync(DateOnly date, CancellationToken ct = default) => api.GetOptionalAsync<EndOfDayAuditReport>($"{Root}/audit/{date:yyyy-MM-dd}", ct);
     public Task DownloadExpenseReceiptAsync(long id,string path) => api.DownloadFileAsync($"/api/cash-operations/expenses/{id}/receipt",path,default);

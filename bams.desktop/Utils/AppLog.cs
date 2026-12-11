@@ -22,6 +22,15 @@ public static class AppLog
 
     public static void WriteInformation(string message) => Write("INFO", message, null);
 
+    internal static string ActivityField(string value) =>
+        string.Join(" ", value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).Replace("\"", "'");
+
+    internal static void WriteActivity(string message)
+    {
+        var userId = bams.desktop.Services.AuthContext.Instance.UserId;
+        Write("ACTIVITY", $"UserId={userId?.ToString() ?? "unavailable"} {message}", null);
+    }
+
     public static void WriteError(string message, Exception exception) => Write("ERROR", message, exception);
 
     /// <summary>Returns whether the application has explicitly enabled diagnostic logging.</summary>

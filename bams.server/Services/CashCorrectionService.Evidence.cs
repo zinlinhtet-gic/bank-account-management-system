@@ -16,12 +16,34 @@ public sealed partial class CashCorrectionService
     private const int SourceOptionLimit = 500;
 
     // Catalogs are scoped to the assigned exception and its source date; IDs never authorize a correction.
-    public async Task<CashSourceCatalog> SourcesAsync(long exceptionId, string? search, CancellationToken ct)
+    public async Task<CashSourceCatalog> SourcesAsync(long exceptionId, string? search, CancellationToken ct, bool accountNumbersOnly = false)
     {
         await checks.DetailAsync(exceptionId, ct);
         ReconciliationException exception = await db.ReconciliationExceptions.AsNoTracking().SingleAsync(x => x.Id == exceptionId, ct);
         if (!exception.PositionSessionId.HasValue) throw new ValidationException(MessageCode.InvalidRequest);
         string term = search?.Trim() ?? "";
+        if (accountNumbersOnly)
+        {
+            var matches = await db.Accounts.AsNoTracking()
+                .Where(account => term != "" && account.Status == AccountStatus.Active && account.AccountNo.Contains(term))
+                .OrderByDescending(account => account.AccountNo == term).ThenBy(account => account.AccountNo)
+                .Take(SourceOptionLimit).Select(account => new
+                {
+                    account.Id, account.AccountNo, account.LedgerBalance, account.AvailableBalance,
+                    AccountType = account.AccountType!.Name,
+                    Holders = account.AccountHolders
+                        .OrderByDescending(holder => holder.IsPrimary).ThenBy(holder => holder.Id)
+                        .Select(holder => new { holder.Customer!.FullName, holder.Customer.CustomerNo }).ToList()
+                }).ToListAsync(ct);
+            return new(exceptionId, exception.PositionSessionId.Value,
+                matches.Select(account => new CashSourceOption(account.Id, account.AccountNo, Amount: account.LedgerBalance)
+                {
+                    AccountType = account.AccountType,
+                    AvailableBalance = account.AvailableBalance,
+                    AccountHolders = account.Holders.Count == 0 ? "No holder recorded" :
+                        string.Join(", ", account.Holders.Select(holder => $"{holder.FullName} ({holder.CustomerNo})"))
+                }).ToList(), [], [], [], []);
+        }
         long.TryParse(term, out long selectedId);
         List<Account> accounts = await db.Accounts.AsNoTracking().Where(x => x.Status == AccountStatus.Active &&
             (term == "" || x.AccountNo.Contains(term) || x.Id == selectedId)).OrderBy(x => x.AccountNo).Take(SourceOptionLimit).ToListAsync(ct);

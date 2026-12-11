@@ -3,6 +3,7 @@ using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Data;
 
 namespace bams.desktop.Components.AccountPicker;
 
@@ -49,6 +50,17 @@ public partial class AccountPicker : UserControl
     public static readonly DependencyProperty HasErrorProperty = DependencyProperty.Register(
         nameof(HasError), typeof(bool), typeof(AccountPicker), new PropertyMetadata(false));
 
+    // Binding SearchQuery opts into server-backed suggestions. Null ItemsSource means a search is pending.
+    public static readonly DependencyProperty SearchQueryProperty = DependencyProperty.Register(
+        nameof(SearchQuery), typeof(string), typeof(AccountPicker), new PropertyMetadata(""));
+    public string SearchQuery
+    {
+        get => (string)GetValue(SearchQueryProperty);
+        set => SetValue(SearchQueryProperty, value);
+    }
+    private bool IsRemoteSearch => BindingOperations.IsDataBound(this, SearchQueryProperty);
+    private bool _wantsResults;
+
     private bool _updatingText;
 
     // Set while typing drops the chosen account, so the typed text is kept instead of being cleared.
@@ -93,7 +105,7 @@ public partial class AccountPicker : UserControl
             _hostWindow = null;
         }
 
-        ResultsPopup.IsOpen = false;
+        CloseResults();
     }
 
     // Clicks inside the popup never reach the window (the popup is its own window), so any click not on the box closes it.
@@ -101,13 +113,13 @@ public partial class AccountPicker : UserControl
     {
         if (!Input.IsMouseOver)
         {
-            ResultsPopup.IsOpen = false;
+            CloseResults();
         }
     }
 
     private void OnWindowMovedOrDeactivated(object? sender, EventArgs e)
     {
-        ResultsPopup.IsOpen = false;
+        CloseResults();
     }
 
     public IEnumerable? ItemsSource
@@ -181,6 +193,8 @@ public partial class AccountPicker : UserControl
 
         picker.SyncFromValue();
         picker.RefreshResults();
+        if (picker.IsRemoteSearch && picker._wantsResults && picker.Input.IsKeyboardFocused)
+            picker.ShowResults();
     }
 
     private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -252,11 +266,12 @@ public partial class AccountPicker : UserControl
         if (SelectedItem is not null && !string.Equals(Input.Text, Describe(SelectedItem), StringComparison.Ordinal))
         {
             _clearingByTyping = true;
-            SelectedItem = null;
+            SetCurrentValue(SelectedItemProperty, null);
             _clearingByTyping = false;
         }
 
-        RefreshResults();
+        if (IsRemoteSearch)
+            SetCurrentValue(SearchQueryProperty, Input.Text);
         ShowResults();
     }
 
@@ -278,7 +293,7 @@ public partial class AccountPicker : UserControl
                 e.Handled = true;
                 break;
             case Key.Escape:
-                ResultsPopup.IsOpen = false;
+                CloseResults();
                 break;
         }
     }
@@ -311,14 +326,22 @@ public partial class AccountPicker : UserControl
     // The list is not focusable, so losing focus always means leaving the control.
     private void OnInputLostFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
-        ResultsPopup.IsOpen = false;
+        CloseResults();
     }
 
     private void Choose(object item)
     {
-        SelectedItem = item;
-        ResultsPopup.IsOpen = false;
+        CloseResults();
+        SetCurrentValue(SelectedItemProperty, item);
+        if (IsRemoteSearch)
+            SetCurrentValue(SearchQueryProperty, string.Empty);
         Input.CaretIndex = Input.Text.Length;
+    }
+
+    private void CloseResults()
+    {
+        _wantsResults = false;
+        ResultsPopup.IsOpen = false;
     }
 
     private void ShowResults()
@@ -329,7 +352,8 @@ public partial class AccountPicker : UserControl
         }
 
         RefreshResults();
-        ResultsPopup.IsOpen = true;
+        _wantsResults = true;
+        ResultsPopup.IsOpen = !IsRemoteSearch || (ItemsSource is not null && SelectedItem is null && Input.Text.Trim().Length > 0);
     }
 
     private void RefreshResults()

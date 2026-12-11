@@ -1,5 +1,6 @@
 ﻿using System.Windows;
 using bams.desktop.Constants;
+using bams.desktop.Utils;
 using bams.desktop.Services;
 using bams.desktop.ViewModels;
 using bams.desktop.Views;
@@ -56,6 +57,7 @@ public partial class MainWindow : Window
         ChangePasswordContentControl.Content = null;
         ChangePasswordContentControl.Visibility = Visibility.Collapsed;
         MainAppGrid.Visibility = Visibility.Collapsed;
+        AppLog.WriteActivity("Open screen \"Login\"");
     }
 
     private void ShowChangePasswordView()
@@ -71,6 +73,7 @@ public partial class MainWindow : Window
         ChangePasswordContentControl.Visibility = Visibility.Visible;
         LoginContentControl.Content = null;
         MainAppGrid.Visibility = Visibility.Collapsed;
+        AppLog.WriteActivity("Open screen \"Change password\"");
     }
 
     private void ShowMainApplication()

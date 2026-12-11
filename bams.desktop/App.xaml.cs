@@ -44,6 +44,8 @@ public partial class App : Application
         ConfigureServices(services);
         ServiceProvider = services.BuildServiceProvider();
 
+        DesktopActivityLog.Register();
+
         // Create and show main window
         var mainWindow = ServiceProvider.GetRequiredService<MainWindow>();
         mainWindow.Show();

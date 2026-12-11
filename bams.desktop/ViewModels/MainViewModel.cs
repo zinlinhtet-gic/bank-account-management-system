@@ -30,6 +30,15 @@ public sealed class MainViewModel : ViewModelBase
     private object? _previousPage;
     private string _activeItem = string.Empty;
     private string _currentPageLabel = string.Empty;
+    public string CurrentPageLabel
+    {
+        get => _currentPageLabel;
+        private set
+        {
+            _currentPageLabel = value;
+            AppLog.WriteActivity($"Open screen \"{AppLog.ActivityField(value)}\"");
+        }
+    }
     private string _previousPageLabel = string.Empty;
     private CancellationTokenSource? _pageInitializationCancellation;
     // Record a clicked notification wants selected on the page being opened.
@@ -182,11 +191,10 @@ public sealed class MainViewModel : ViewModelBase
             if (notificationFocus is { } focus && viewModel is INotificationFocusTarget focusTarget)
                 focusTarget.FocusOn(focus.TargetType, focus.TargetId);
 
-            AppLog.WriteInformation($"Navigating to page '{pageLabel}' ({viewModel.GetType().FullName}).");
             _previousPage = CurrentPage;
             _previousPageLabel = _currentPageLabel;
             CurrentPage = viewModel;
-            _currentPageLabel = pageLabel;
+            CurrentPageLabel = pageLabel;
             ActiveItem = pageLabel;
             StartPageInitialization(viewModel);
             return;
@@ -205,7 +213,7 @@ public sealed class MainViewModel : ViewModelBase
         _previousPage = CurrentPage;
         _previousPageLabel = _currentPageLabel;
         CurrentPage = next;
-        _currentPageLabel = page;
+        CurrentPageLabel = page;
         ActiveItem = PageNames.CashReconciliation;
         StartPageInitialization(next);
     }
@@ -220,7 +228,7 @@ public sealed class MainViewModel : ViewModelBase
         _previousPage = CurrentPage;
         _previousPageLabel = _currentPageLabel;
         CurrentPage = next;
-        _currentPageLabel = route.Page;
+        CurrentPageLabel = route.Page;
         ActiveItem = route.Page is PageNames.ReconciliationProposalEditor or PageNames.CashProposalEditor
             ? PageNames.AssignedReconciliationTasks : route.Page;
         StartPageInitialization(next);
@@ -237,7 +245,7 @@ public sealed class MainViewModel : ViewModelBase
         _previousPage = CurrentPage;
         _previousPageLabel = _currentPageLabel;
         CurrentPage = entries;
-        _currentPageLabel = PageNames.AccountingEntries;
+        CurrentPageLabel = PageNames.AccountingEntries;
         ActiveItem = PageNames.AccountingEntries;
         // The month replaces the normal first load, so the page opens with that month's entries only.
         StartPageInitialization(entries, cancellationToken => entries.LoadMonthAsync(year, month, cancellationToken));
@@ -255,7 +263,7 @@ public sealed class MainViewModel : ViewModelBase
         _previousPage = CurrentPage;
         _previousPageLabel = _currentPageLabel;
         CurrentPage = detailViewModel;
-        _currentPageLabel = PageNames.GLAccountDetail;
+        CurrentPageLabel = PageNames.GLAccountDetail;
         StartPageInitialization(detailViewModel);
     }
 
@@ -267,7 +275,7 @@ public sealed class MainViewModel : ViewModelBase
         }
 
         CurrentPage = _previousPage;
-        _currentPageLabel = _previousPageLabel;
+        CurrentPageLabel = _previousPageLabel;
         ActiveItem = _previousPageLabel;
         _previousPage = null;
         _previousPageLabel = string.Empty;
@@ -289,7 +297,7 @@ public sealed class MainViewModel : ViewModelBase
             if (_previousPage is not null && !string.IsNullOrWhiteSpace(_previousPageLabel))
             {
                 CurrentPage = _previousPage;
-                _currentPageLabel = _previousPageLabel;
+                CurrentPageLabel = _previousPageLabel;
                 ActiveItem = _previousPageLabel;
                 AppLog.WriteInformation($"Recovered navigation to previous page '{_previousPageLabel}'.");
                 return true;
@@ -308,7 +316,7 @@ public sealed class MainViewModel : ViewModelBase
             }
 
             CurrentPage = fallbackViewModel;
-            _currentPageLabel = fallback.Label;
+            CurrentPageLabel = fallback.Label;
             ActiveItem = fallback.Label;
             AppLog.WriteInformation($"Recovered navigation to fallback page '{fallback.Label}'.");
             return true;
@@ -548,7 +556,7 @@ public sealed class MainViewModel : ViewModelBase
         _previousPageLabel = _currentPageLabel;
 
         CurrentPage = detailViewModel;
-        _currentPageLabel = PageNames.TransactionAuditDetail;
+        CurrentPageLabel = PageNames.TransactionAuditDetail;
 
         // Keep Transaction Audit highlighted in the sidebar because
         // the detail page belongs to that feature.
@@ -571,7 +579,7 @@ public sealed class MainViewModel : ViewModelBase
         }
 
         CurrentPage = _previousPage;
-        _currentPageLabel = _previousPageLabel;
+        CurrentPageLabel = _previousPageLabel;
         ActiveItem = PageNames.TransactionAudit;
 
         _previousPage = null;

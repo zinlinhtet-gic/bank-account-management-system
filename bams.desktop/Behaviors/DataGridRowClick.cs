@@ -72,6 +72,7 @@ public static class DataGridRowClick
 
         if (command?.CanExecute(item) == true)
         {
+            bams.desktop.Utils.DesktopActivityLog.RecordClick(dataGrid, "Open row");
             command.Execute(item);
         }
     }

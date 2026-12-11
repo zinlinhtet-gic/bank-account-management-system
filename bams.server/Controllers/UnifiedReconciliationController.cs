@@ -82,8 +82,8 @@ public sealed class UnifiedReconciliationController(UnifiedReconciliationService
 
     [HttpGet("cash/exceptions/{id:long}/sources")]
     [RequirePermission(SecurityConstants.ReconciliationInvestigation)]
-    public async Task<IActionResult> CashSources(long id, [FromQuery] string? search, CancellationToken ct) =>
-        Ok(ApiMessageResponse<CashSourceCatalog>.FromCode(MessageCode.Success, await cash.SourcesAsync(id, search, ct)));
+    public async Task<IActionResult> CashSources(long id, [FromQuery] string? search, CancellationToken ct, [FromQuery] bool accountNumbersOnly = false) =>
+        Ok(ApiMessageResponse<CashSourceCatalog>.FromCode(MessageCode.Success, await cash.SourcesAsync(id, search, ct, accountNumbersOnly)));
 
     [HttpGet("cash/proposals/{id:long}/evidence")]
     [RequirePermission(SecurityConstants.TransactionCorrectionApproval)]
