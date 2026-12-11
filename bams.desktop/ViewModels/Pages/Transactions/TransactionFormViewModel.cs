@@ -84,6 +84,19 @@ public sealed class TransactionFormViewModel : ViewModelBase
         DestinationSelection = new AccountSelectionViewModel(
             accounts.Where(account => account.AllowDeposit).ToList(),
             kind == TransactionFormKind.Deposit ? "ACCOUNT" : "TO ACCOUNT");
+
+        // A transfer needs two different accounts, so the chosen From account leaves the To list.
+        if (kind == TransactionFormKind.InternalTransfer)
+        {
+            SourceSelection.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(AccountSelectionViewModel.Account))
+                {
+                    DestinationSelection.ExcludedAccountId = SourceSelection.Account?.Id;
+                }
+            };
+        }
+
         Banks = banks;
         Branches = branches;
 

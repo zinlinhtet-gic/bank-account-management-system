@@ -12,6 +12,7 @@ public sealed class AccountSelectionViewModel : ViewModelBase
     private IReadOnlyList<AccountOption> _accounts = [];
     private string? _accountType;
     private AccountOption? _account;
+    private long? _excludedAccountId;
 
     /// <summary>
     /// Creates the selection over <paramref name="pool"/>, the accounts this side of the form may use.
@@ -58,6 +59,28 @@ public sealed class AccountSelectionViewModel : ViewModelBase
         }
     }
 
+    /// <summary>
+    /// Account kept out of the list, e.g. the From account of a transfer so it cannot also be the To account.
+    /// </summary>
+    public long? ExcludedAccountId
+    {
+        get => _excludedAccountId;
+        set
+        {
+            if (SetProperty(ref _excludedAccountId, value))
+            {
+                _accounts = AccountsOfType(_accountType);
+                OnPropertyChanged(nameof(Accounts));
+
+                // A choice that was just excluded no longer belongs to the list.
+                if (Account is not null && Account.Id == value)
+                {
+                    Account = null;
+                }
+            }
+        }
+    }
+
     public bool HasAccountType => AccountType is not null;
 
     /// <summary>Accounts of the chosen type; empty until a type is chosen.</summary>
@@ -90,6 +113,6 @@ public sealed class AccountSelectionViewModel : ViewModelBase
     {
         return accountTypeCode is null
             ? []
-            : _pool.Where(account => account.AccountTypeCode == accountTypeCode).ToList();
+            : _pool.Where(account => account.AccountTypeCode == accountTypeCode && account.Id != ExcludedAccountId).ToList();
     }
 }
