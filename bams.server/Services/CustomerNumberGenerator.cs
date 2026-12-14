@@ -19,12 +19,17 @@ public sealed class CustomerNumberGenerator
     public async Task<string> GenerateAsync(
         CancellationToken cancellationToken)
     {
+        // Only consider customer numbers that match "<prefix><digits>" exactly, so a
+        // malformed or legacy CustomerNo value cannot block number generation.
         var lastCustomerNo = await _dbContext.Customers
+            .FromSqlInterpolated(
+                $"""
+                SELECT * FROM `Customers`
+                WHERE `CustomerNo` REGEXP CONCAT('^', {CustomerConstants.CustomerNumberPrefix}, '[0-9]+$')
+                ORDER BY `Id` DESC
+                LIMIT 1
+                """)
             .AsNoTracking()
-            .Where(c =>
-                c.CustomerNo.StartsWith(
-                    CustomerConstants.CustomerNumberPrefix))
-            .OrderByDescending(c => c.Id)
             .Select(c => c.CustomerNo)
             .FirstOrDefaultAsync(cancellationToken);
 
