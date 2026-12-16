@@ -18,11 +18,18 @@ public sealed class ApiException : AppException
     public ApiException(
         MessageCode code,
         string message,
-        string? traceId)
+        string? traceId,
+        int? retryAfterSeconds = null)
         : base(code, message)
     {
         TraceId = traceId;
+        RetryAfterSeconds = retryAfterSeconds;
     }
+
+    /// <summary>
+    /// Seconds the server asked the client to wait before retrying (Retry-After header), when provided.
+    /// </summary>
+    public int? RetryAfterSeconds { get; }
 
     /// <summary>
     /// The server trace identifier, useful when reporting a problem to support.

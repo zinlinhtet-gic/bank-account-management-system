@@ -390,7 +390,14 @@ public sealed class ApiClient
             return new ApiException(MessageCode.InvalidServerResponse);
         }
 
-        return new ApiException((MessageCode)error.Code, error.Message, error.TraceId);
+        return new ApiException((MessageCode)error.Code, error.Message, error.TraceId, ReadRetryAfterSeconds(response));
+    }
+
+    // Reads the delta-seconds form of the Retry-After header; null when absent or not a delta.
+    private static int? ReadRetryAfterSeconds(HttpResponseMessage response)
+    {
+        var delta = response.Headers.RetryAfter?.Delta;
+        return delta is null ? null : (int)Math.Ceiling(delta.Value.TotalSeconds);
     }
 
     // Deserializes JSON, returning null for empty or malformed bodies instead of throwing.

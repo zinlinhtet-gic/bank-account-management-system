@@ -24,4 +24,7 @@ public static class PresenceConstants
 
     /// <summary>How long logout waits for the server before signing out locally anyway.</summary>
     public static readonly TimeSpan LogoutRequestTimeout = TimeSpan.FromSeconds(3);
+
+    /// <summary>Lock length assumed when the server reports a login lock without a Retry-After value.</summary>
+    public static readonly TimeSpan DefaultLoginLockDuration = TimeSpan.FromMinutes(5);
 }

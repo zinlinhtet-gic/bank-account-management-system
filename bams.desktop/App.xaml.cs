@@ -171,6 +171,8 @@ public partial class App : Application
         services.AddTransient<ViewModels.Pages.Transactions.NrcPickupListViewModel>();
         services.AddTransient<ViewModels.Pages.Transactions.TransactionDetailsLauncher>();
 
+        services.AddSingleton<Services.ILoginLockStore, Services.LoginLockStore>();
+
         // Register ViewModels
         services.AddTransient<LoginViewModel>();
         services.AddTransient<ChangePasswordViewModel>();

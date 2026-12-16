@@ -105,6 +105,7 @@ public static class MessageCatalog
             [MessageCode.CustomerEmailInvalid] = "Please enter a valid email address.",
             [MessageCode.CustomerAlreadyExists] = "A customer with the same NRC number, passport number, or email already exists.",
             [MessageCode.UserAccountDeleted] = "This user account has been deleted. Please contact your administrator.",
+            [MessageCode.LoginTemporarilyLocked] = "Too many failed login attempts. Login is locked for five minutes. Try again after the lock expires.",
             [MessageCode.LastManagerCannotBeRemoved] = "This is the only active manager. Add another manager first.",
             [MessageCode.BusinessDateClosed] = "Normal financial posting is not allowed to a closed business date.",
             [MessageCode.CorrectionProposalStale] = "The source records changed. Refresh the correction preview and submit a new proposal.",

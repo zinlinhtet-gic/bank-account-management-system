@@ -70,6 +70,7 @@ public enum MessageCode
     PasswordChangedSuccessfully = 4002,
     UserAccountDisabled = 4003,
     UserAccountDeleted = 4004,
+    LoginTemporarilyLocked = 4006,
 
     // Authorization: 4100 - 4199
     AccessDenied = 4100,
