@@ -299,7 +299,8 @@ public sealed class UserManagementViewModel : ViewModelBase, IAsyncInitializable
 
         var confirmed = _dialogService.Confirm(new ConfirmDialogOptions(
             Title: $"Reset password for {row.FullName}?",
-            Message: $"Their password will be set to {passwordText}. They must choose a new password the next time they sign in.",
+            Message: $"Their password will be set to {passwordText}. They must choose a new password the next time they sign in."
+                + (row.IsCurrentUser ? " You will be signed out right away." : string.Empty),
             ConfirmText: "Yes, reset",
             IconKey: "Icon.Key"));
 
@@ -311,6 +312,14 @@ public sealed class UserManagementViewModel : ViewModelBase, IAsyncInitializable
         try
         {
             await _userService.ResetPasswordAsync(row.Id, CancellationToken.None);
+
+            // Own password was reset: the current session is stale, so sign out and force a fresh login.
+            if (row.IsCurrentUser)
+            {
+                await _sessionService.EndSessionAsync();
+                return;
+            }
+
             SuccessMessage = $"Password for {row.Username} was reset to {passwordText}.";
         }
         catch (AppException exception)

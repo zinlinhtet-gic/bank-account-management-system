@@ -52,8 +52,8 @@ public sealed class CustomerService : ICustomerService
 
         var totalCount = await query.CountAsync(cancellationToken);
 
-        var customers = await query
-            .OrderBy(customer => customer.Id)
+        // Sort the whole filtered result first, so the requested page is a slice of the sorted list.
+        var customers = await ApplyCustomerSort(query, request.SortBy, request.SortDescending)
             .Skip((pageNumber - 1) * CustomerConstants.CustomersPageSize)
             .Take(CustomerConstants.CustomersPageSize)
             .Select(customer => new CustomerSummaryResponse(
@@ -581,6 +581,36 @@ public sealed class CustomerService : ICustomerService
         }
 
         return age;
+    }
+
+    // Orders the customer query by the requested column. Id is always the final tie-breaker so rows
+    // with equal sort values keep a stable order and never repeat or vanish across pages.
+    private static IOrderedQueryable<Customer> ApplyCustomerSort(
+        IQueryable<Customer> query,
+        CustomerSortField? sortBy,
+        bool sortDescending)
+    {
+        IOrderedQueryable<Customer> sorted = sortBy switch
+        {
+            CustomerSortField.CustomerNo => OrderByDirection(query, customer => customer.CustomerNo, sortDescending),
+            CustomerSortField.CustomerType => OrderByDirection(query, customer => customer.CustomerType, sortDescending),
+            CustomerSortField.FullName => OrderByDirection(query, customer => customer.FullName, sortDescending),
+            CustomerSortField.Phone => OrderByDirection(query, customer => customer.Phone, sortDescending),
+            CustomerSortField.Email => OrderByDirection(query, customer => customer.Email, sortDescending),
+            CustomerSortField.CreatedAt => OrderByDirection(query, customer => customer.CreatedAt, sortDescending),
+            _ => query.OrderBy(customer => customer.Id)
+        };
+
+        return sorted.ThenBy(customer => customer.Id);
+    }
+
+    // Applies an ascending or descending primary ordering on one key.
+    private static IOrderedQueryable<Customer> OrderByDirection<TKey>(
+        IQueryable<Customer> query,
+        System.Linq.Expressions.Expression<Func<Customer, TKey>> keySelector,
+        bool sortDescending)
+    {
+        return sortDescending ? query.OrderByDescending(keySelector) : query.OrderBy(keySelector);
     }
 
     // Applies whichever customer-list filters were supplied to a read-only query.

@@ -7,7 +7,8 @@ namespace bams.server.DTO.Customers;
 /// <see cref="Constants.CustomerConstants.CustomersPageSize"/>) plus optional filters.
 /// Each supplied filter narrows the result; omitted filters are not applied.
 /// <see cref="StartDate"/>/<see cref="EndDate"/> filter by the customer's created date
-/// (inclusive on both ends).
+/// (inclusive on both ends). <see cref="SortBy"/>/<see cref="SortDescending"/> order the whole
+/// filtered result before it is paged; omitting <see cref="SortBy"/> keeps the default order (by Id).
 /// </summary>
 public sealed record GetCustomersRequest(
     int PageNumber,
@@ -17,4 +18,6 @@ public sealed record GetCustomersRequest(
     string? Status,
     RiskLevel? RiskLevel,
     DateOnly? StartDate,
-    DateOnly? EndDate);
+    DateOnly? EndDate,
+    CustomerSortField? SortBy = null,
+    bool SortDescending = false);

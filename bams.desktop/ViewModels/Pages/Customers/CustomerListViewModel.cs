@@ -46,6 +46,7 @@ public sealed class CustomerListViewModel : ViewModelBase, IAsyncInitializable
         // The parent coordinates its components: a filter change reloads the table, and the create
         // form finishing (Cancel or a successful Save) switches the page back to the table.
         Filter.FiltersChanged += OnFiltersChanged;
+        Table.SortChanged += OnFiltersChanged;
         CreateForm.Completed += OnCreateFormCompleted;
 
         RefreshCommand = new AsyncRelayCommand(() => ReloadFirstPageAsync(CancellationToken.None));

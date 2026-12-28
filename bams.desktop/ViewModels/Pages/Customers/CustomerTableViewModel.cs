@@ -20,13 +20,26 @@ public sealed class CustomerTableViewModel : ViewModelBase
     private int _totalPages = 1;
     private int _totalCount;
 
+    // Active column sort (null = server default order). Sent with every page request so the server
+    // sorts the whole filtered result before paging, and kept while the user pages or filters.
+    private CustomerSortField? _sortBy;
+    private bool _sortDescending;
+
     public CustomerTableViewModel(ICustomerService customerService)
     {
         _customerService = customerService;
 
+        SortCommand = new RelayCommand(ApplySortRequest, CanApplySortRequest);
+
         NextPageCommand = new AsyncRelayCommand(() => LoadPageAsync(_lastFilter, PageNumber + 1, CancellationToken.None), () => CanGoToNextPage);
         PreviousPageCommand = new AsyncRelayCommand(() => LoadPageAsync(_lastFilter, PageNumber - 1, CancellationToken.None), () => CanGoToPreviousPage);
     }
+
+    /// <summary>Raised when a column-header click changed the sort; the page reloads page 1 with it.</summary>
+    public event Action? SortChanged;
+
+    /// <summary>Bound to the grid's header clicks (see DataGridServerSort); parameter is a <see cref="TableSortRequest"/>.</summary>
+    public RelayCommand SortCommand { get; }
 
     public ObservableCollection<CustomerDisplayModel> Customers { get; } = [];
 
@@ -112,7 +125,9 @@ public sealed class CustomerTableViewModel : ViewModelBase
                 filter.Status,
                 filter.RiskLevel,
                 filter.StartDate,
-                filter.EndDate);
+                filter.EndDate,
+                _sortBy,
+                _sortDescending);
 
             var page = await _customerService.GetCustomersAsync(request, cancellationToken);
 
@@ -135,6 +150,37 @@ public sealed class CustomerTableViewModel : ViewModelBase
         {
             IsLoading = false;
         }
+    }
+
+    // A header can be sorted only when it maps to a server sort field (e.g. not the row-number column)
+    // and no load is running.
+    private bool CanApplySortRequest(object? parameter)
+    {
+        return !IsLoading && TryMapSortField(parameter, out _);
+    }
+
+    // Stores the clicked column/direction, then tells the page to reload page 1 so the sort covers every page.
+    private void ApplySortRequest(object? parameter)
+    {
+        if (!TryMapSortField(parameter, out CustomerSortField field))
+        {
+            return;
+        }
+
+        _sortBy = field;
+        _sortDescending = ((TableSortRequest)parameter!).Descending;
+
+        SortChanged?.Invoke();
+    }
+
+    // Maps a column's SortMemberPath onto the server's whitelist of sortable fields.
+    private static bool TryMapSortField(object? parameter, out CustomerSortField field)
+    {
+        field = default;
+
+        return parameter is TableSortRequest request
+            && Enum.TryParse(request.SortMemberPath, ignoreCase: false, out field)
+            && Enum.IsDefined(field);
     }
 
     private void RaisePagingCommandsChanged()

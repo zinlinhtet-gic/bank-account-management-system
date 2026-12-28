@@ -106,6 +106,13 @@ public sealed class CustomerService : ICustomerService
             parameters.Add($"endDate={request.EndDate.Value.ToString(FormDateFormat, CultureInfo.InvariantCulture)}");
         }
 
+        // Sort is applied by the server before paging, so it must travel with every page request.
+        if (request.SortBy is not null)
+        {
+            parameters.Add($"sortBy={request.SortBy}");
+            parameters.Add($"sortDescending={(request.SortDescending ? "true" : "false")}");
+        }
+
         return "?" + string.Join("&", parameters);
     }
 
