@@ -143,6 +143,7 @@ public enum MessageCode
     CashHandoffRecipientRequired = 4477,
     CashHandoffNotPending = 4478,
     LastManagerCannotBeRemoved = 4480,
+    CannotDeleteOwnAccount = 4481,
     CorrectionProposalStale = 4490,
     CorrectionAlreadyApplied = 4491,
     CorrectionLegacyResubmit = 4492,

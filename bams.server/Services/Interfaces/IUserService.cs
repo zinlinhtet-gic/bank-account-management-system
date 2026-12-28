@@ -36,6 +36,7 @@ public interface IUserService
 
     /// <summary>
     /// Soft-deletes a user: the row is kept, but the user is hidden from the list and can no longer sign in.
+    /// A user cannot delete their own account.
     /// </summary>
-    Task DeleteUserAsync(long id, CancellationToken cancellationToken);
+    Task DeleteUserAsync(long id, long actingUserId, CancellationToken cancellationToken);
 }

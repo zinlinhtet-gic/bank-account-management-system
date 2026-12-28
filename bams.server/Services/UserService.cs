@@ -249,10 +249,16 @@ public sealed class UserService : IUserService
     }
 
     /// <summary>
-    /// Soft-deletes a user. Self-delete is allowed, except for the last active manager.
+    /// Soft-deletes a user. Deleting your own account is rejected; the last active manager is also protected.
     /// </summary>
-    public async Task DeleteUserAsync(long id, CancellationToken cancellationToken)
+    public async Task DeleteUserAsync(long id, long actingUserId, CancellationToken cancellationToken)
     {
+        // Business rule: a manager must not remove their own access; another manager has to do it.
+        if (id == actingUserId)
+        {
+            throw new BusinessRuleException(MessageCode.CannotDeleteOwnAccount);
+        }
+
         var user = await GetEditableUserAsync(id, cancellationToken);
 
         // Business rule: the bank must always keep one active manager who can manage users.

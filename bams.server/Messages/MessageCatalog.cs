@@ -154,6 +154,7 @@ public static class MessageCatalog
             [MessageCode.NrcPickupLocationMismatch] = "This NRC transfer is paid out elsewhere: our branches verify the pickup code, other banks' payouts are recorded instead.",
             [MessageCode.NrcPickupReceiverMismatch] = "The name or NRC number does not match the receiver designated by the sender.",
             [MessageCode.LastManagerCannotBeRemoved] = "This is the only active manager. Add another manager before deleting this account or changing its role.",
+            [MessageCode.CannotDeleteOwnAccount] = "You cannot delete your own account. Ask another manager to do it.",
             [MessageCode.CustomerNrcAlreadyExists] = "A customer with this NRC number already exists.",
             [MessageCode.FixedDepositNotFound] = "Fixed deposit was not found.",
             [MessageCode.PayoutAccountNotFound] = "Payout account was not found.",

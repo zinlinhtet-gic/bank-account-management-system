@@ -206,6 +206,7 @@ public enum MessageCode
 
     // Users: 4480 - 4489
     LastManagerCannotBeRemoved = 4480,
+    CannotDeleteOwnAccount = 4481,
 
     // Reconciliation correction workflow.
     CorrectionProposalStale = 4490,

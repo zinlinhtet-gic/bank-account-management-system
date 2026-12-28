@@ -4,6 +4,7 @@ using bams.server.DTO.Users;
 using bams.server.Messages;
 using bams.server.Middlewares;
 using bams.server.Services.Interfaces;
+using bams.server.Utils.Extensions;
 using Microsoft.AspNetCore.Mvc;
 
 namespace bams.server.Controllers;
@@ -112,7 +113,7 @@ public sealed class UsersController : ControllerBase
         long id,
         CancellationToken cancellationToken)
     {
-        await _userService.DeleteUserAsync(id, cancellationToken);
+        await _userService.DeleteUserAsync(id, User.GetRequiredUserId(), cancellationToken);
 
         return Ok(ApiMessageResponse<bool>.FromCode(MessageCode.UserDeletedSuccessfully, true));
     }
